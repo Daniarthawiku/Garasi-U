@@ -10,13 +10,21 @@ import { AuthService } from './auth.service.js';
   imports: [
     JwtModule.registerAsync({
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret:
+      useFactory: (configService: ConfigService) => {
+        const secret =
           configService.get<string>('JWT_SECRET') ||
-          configService.get<string>('AUTH_SECRET') ||
-          'garasiu-local-dev-secret-9f4c2a8b1d7e6035',
-        signOptions: { expiresIn: '1d' },
-      }),
+          configService.get<string>('AUTH_SECRET');
+        if (!secret) {
+          throw new Error(
+            'JWT_SECRET or AUTH_SECRET environment variable must be configured',
+          );
+        }
+
+        return {
+          secret,
+          signOptions: { expiresIn: '1d' },
+        };
+      },
     }),
   ],
   controllers: [AuthController],

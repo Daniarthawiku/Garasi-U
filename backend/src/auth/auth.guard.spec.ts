@@ -29,7 +29,7 @@ describe('AuthGuard', () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [
         JwtModule.register({
-          secret: 'garasiu-local-dev-secret-9f4c2a8b1d7e6035',
+          secret: 'test-only-jwt-secret',
           signOptions: { expiresIn: '1d' },
         }),
       ],

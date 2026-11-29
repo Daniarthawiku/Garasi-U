@@ -12,6 +12,7 @@ describe('GarasiU API Endpoints (e2e)', () => {
   let authToken: string;
 
   beforeEach(async () => {
+    process.env.AUTH_SECRET ??= 'e2e-test-only-jwt-secret';
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
     })

@@ -5,15 +5,12 @@ const AUTH_PATHS = new Set(["/auth", "/login", "/signup"]);
 const SESSION_COOKIE_NAME = "garasiu_session";
 
 function getSigningSecret() {
-  return (
-    process.env.JWT_SECRET ||
-    process.env.AUTH_SECRET ||
-    "garasiu-local-dev-secret-9f4c2a8b1d7e6035"
-  );
+  return process.env.JWT_SECRET || process.env.AUTH_SECRET || null;
 }
 
 function isValidSessionToken(token) {
-  if (!token || typeof token !== "string") return false;
+  const secret = getSigningSecret();
+  if (!secret || !token || typeof token !== "string") return false;
 
   const parts = token.split(".");
   if (parts.length !== 3) return false;
@@ -30,7 +27,7 @@ function isValidSessionToken(token) {
     return false;
   }
 
-  const expectedSignature = createHmac("sha256", getSigningSecret())
+  const expectedSignature = createHmac("sha256", secret)
     .update(`${encodedHeader}.${encodedPayload}`)
     .digest("base64url");
 

@@ -15,7 +15,7 @@ describe('AuthService', () => {
     const module: TestingModule = await Test.createTestingModule({
       imports: [
         JwtModule.register({
-          secret: 'garasiu-local-dev-secret-9f4c2a8b1d7e6035',
+          secret: 'test-only-jwt-secret',
           signOptions: { expiresIn: '1d' },
         }),
       ],
@@ -95,6 +95,30 @@ describe('AuthService', () => {
       UnauthorizedException,
     );
     expect(() => authService.verifyToken('abc.def')).toThrow(
+      UnauthorizedException,
+    );
+  });
+
+  it('should reject inactive users on login and getProfile', async () => {
+    const { user } = await authService.signup({
+      fullName: 'Inactive Owner',
+      email: 'inactive@example.com',
+      password: 'Password123!',
+    });
+
+    await prismaMock.user.update({
+      where: { id: user.id },
+      data: { isActive: false },
+    });
+
+    await expect(
+      authService.login({
+        email: 'inactive@example.com',
+        password: 'Password123!',
+      }),
+    ).rejects.toThrow(UnauthorizedException);
+
+    await expect(authService.getProfile(user.id)).rejects.toThrow(
       UnauthorizedException,
     );
   });

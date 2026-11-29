@@ -3,7 +3,6 @@ export class User {
   name: string;
   email: string;
   primaryVehicle: string | null;
-  salt: string;
   passwordHash: string;
   isActive: boolean;
   createdAt: Date;

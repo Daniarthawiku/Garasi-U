@@ -62,6 +62,8 @@ export class AuthService implements OnModuleInit {
   }
 
   private async seedLocalDummyAccount(): Promise<void> {
+    if (process.env.NODE_ENV === 'production') return;
+
     const candidatePaths = [
       resolve(import.meta.dirname, 'dummy-account.local.json'),
       resolve(process.cwd(), 'src/auth/dummy-account.local.json'),
@@ -169,6 +171,9 @@ export class AuthService implements OnModuleInit {
     if (!user || !(await this.verifyPassword(loginDto.password, user))) {
       throw new UnauthorizedException('Invalid email or password');
     }
+    if (!user.isActive) {
+      throw new UnauthorizedException('User account is inactive');
+    }
 
     const ttlSeconds = loginDto.rememberMe ? 7 * 24 * 60 * 60 : 24 * 60 * 60;
     const accessToken = await this.signToken(user, ttlSeconds);
@@ -216,7 +221,7 @@ export class AuthService implements OnModuleInit {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
     });
-    if (!user) {
+    if (!user || !user.isActive) {
       throw new UnauthorizedException('User session is no longer valid');
     }
     return this.toPublicUser(user);
