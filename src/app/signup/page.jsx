@@ -25,15 +25,6 @@ const SIGNUP_FIELDS = [
     required: true,
   },
   {
-    id: "primaryVehicle",
-    name: "primaryVehicle",
-    label: "Primary Vehicle & License Plate",
-    type: "text",
-    placeholder: "Lamborghini Aventador • B 1234 ABC",
-    icon: "directions_car",
-    required: true,
-  },
-  {
     id: "password",
     name: "password",
     label: "Create Password",
@@ -48,7 +39,6 @@ export default function SignupPage() {
   const [formValues, setFormValues] = useState({
     fullName: "",
     email: "",
-    primaryVehicle: "",
     password: "",
   });
   const [agreeTerms, setAgreeTerms] = useState(true);

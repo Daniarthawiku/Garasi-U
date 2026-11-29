@@ -45,8 +45,6 @@ export function createInMemoryPrismaMock() {
           id: data.id ?? randomUUID(),
           name: data.name ?? '',
           email: data.email ?? '',
-          primaryVehicle: data.primaryVehicle ?? null,
-          passwordSalt: data.passwordSalt ?? '',
           passwordHash: data.passwordHash ?? '',
           isActive: data.isActive ?? true,
           createdAt: now,

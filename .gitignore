@@ -32,6 +32,16 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# confidential / local credentials / certificates
+*.local.*
+*.secret*
+*.key
+*.crt
+*.p12
+*.pfx
+*.jks
 
 # vercel
 .vercel
@@ -42,6 +52,7 @@ next-env.d.ts
 
 # AGENT
 AGENTS.md
+.taste-skill/
 
 # backend (NestJS)
 /backend/node_modules

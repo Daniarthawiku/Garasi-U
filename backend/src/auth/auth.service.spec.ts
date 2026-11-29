@@ -35,7 +35,6 @@ describe('AuthService', () => {
     const signupResult = await authService.signup({
       fullName: 'Karl Benz',
       email: 'newowner@example.com',
-      primaryVehicle: 'Porsche 911 GT3',
       password: 'StrongPassword123!',
     });
 

@@ -2,7 +2,6 @@ import { Transform } from 'class-transformer';
 import {
   IsEmail,
   IsNotEmpty,
-  IsOptional,
   IsString,
   MaxLength,
   MinLength,
@@ -24,12 +23,6 @@ export class SignupDto {
   @Transform(trimLower)
   @IsEmail()
   email: string;
-
-  @IsOptional()
-  @Transform(trimString)
-  @IsString()
-  @MaxLength(120)
-  primaryVehicle?: string;
 
   @IsString()
   @IsNotEmpty()

@@ -331,11 +331,11 @@ export const authApi = {
     }
     return data;
   },
-  async signup({ fullName, email, primaryVehicle, password }) {
+  async signup({ fullName, email, password }) {
     const res = await fetch("/api/auth/signup", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ fullName, email, primaryVehicle, password }),
+      body: JSON.stringify({ fullName, email, password }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {

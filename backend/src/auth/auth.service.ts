@@ -8,6 +8,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import type { User as PrismaUser } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -21,19 +22,6 @@ interface DummyAccountJson {
   name?: string;
   email?: string;
   password?: string;
-  primaryVehicle?: string;
-}
-
-interface StoredUserRecord {
-  id: string;
-  name: string;
-  email: string;
-  primaryVehicle: string | null;
-  passwordSalt: string;
-  passwordHash: string;
-  isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
 }
 
 export type { AuthTokenPayload, PublicUser };
@@ -55,7 +43,7 @@ export class AuthService implements OnModuleInit {
 
   private async verifyPassword(
     password: string,
-    user: StoredUserRecord,
+    user: PrismaUser,
   ): Promise<boolean> {
     if (!user.passwordHash) return false;
     return bcrypt.compare(password, user.passwordHash);
@@ -87,7 +75,6 @@ export class AuthService implements OnModuleInit {
           await this.prisma.user.update({
             where: { id: existing.id },
             data: {
-              passwordSalt: '',
               passwordHash: await this.hashPassword(parsed.password),
             },
           });
@@ -106,8 +93,6 @@ export class AuthService implements OnModuleInit {
           id: isUuid ? parsed.id : randomUUID(),
           name: parsed.name?.trim() || 'GarasiU Owner',
           email: normalizedEmail,
-          primaryVehicle: parsed.primaryVehicle?.trim() || null,
-          passwordSalt: '',
           passwordHash: await this.hashPassword(parsed.password),
           isActive: true,
         },
@@ -118,7 +103,7 @@ export class AuthService implements OnModuleInit {
   }
 
   private async signToken(
-    user: StoredUserRecord,
+    user: PrismaUser,
     expiresInSeconds: number,
   ): Promise<string> {
     return this.jwtService.signAsync(
@@ -148,12 +133,11 @@ export class AuthService implements OnModuleInit {
     }
   }
 
-  private toPublicUser(user: StoredUserRecord): PublicUser {
+  private toPublicUser(user: PrismaUser): PublicUser {
     return {
       id: user.id,
       name: user.name,
       email: user.email,
-      primaryVehicle: user.primaryVehicle,
       isActive: user.isActive,
       createdAt: user.createdAt,
       updatedAt: user.updatedAt,
@@ -202,8 +186,6 @@ export class AuthService implements OnModuleInit {
       data: {
         name: signupDto.fullName.trim(),
         email: normalizedEmail,
-        primaryVehicle: signupDto.primaryVehicle?.trim() || null,
-        passwordSalt: '',
         passwordHash,
         isActive: true,
       },

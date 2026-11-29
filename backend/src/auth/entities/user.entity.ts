@@ -1,19 +1,7 @@
-export class User {
-  id: string;
-  name: string;
-  email: string;
-  primaryVehicle: string | null;
-  passwordHash: string;
-  isActive: boolean;
-  createdAt: Date;
-  updatedAt: Date;
-}
-
 export class PublicUser {
   id: string;
   name: string;
   email: string;
-  primaryVehicle: string | null;
   isActive?: boolean;
   createdAt?: Date;
   updatedAt?: Date;

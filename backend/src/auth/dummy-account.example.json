@@ -2,6 +2,5 @@
   "id": "owner-001",
   "name": "Your Name",
   "email": "owner@example.com",
-  "password": "your-strong-password",
-  "primaryVehicle": "Your Vehicle • B 1234 ABC"
+  "password": "your-strong-password"
 }
