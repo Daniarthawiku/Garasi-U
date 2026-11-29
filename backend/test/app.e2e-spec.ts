@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import helmet from 'helmet';
 import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
@@ -19,6 +20,11 @@ describe('GarasiU API Endpoints (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
+    app.use(
+      helmet({
+        crossOriginResourcePolicy: { policy: 'cross-origin' },
+      }),
+    );
     app.useGlobalPipes(
       new ValidationPipe({
         whitelist: true,
@@ -475,5 +481,34 @@ describe('GarasiU API Endpoints (e2e)', () => {
       .get('/fuel-logs/2')
       .set('Authorization', `Bearer ${authToken}`)
       .expect(404);
+  });
+
+  it('should set helmet security headers and rate limit /auth/login with 429 after 5 attempts', async () => {
+    const healthRes = await request(app.getHttpServer()).get('/').expect(200);
+    expect(healthRes.headers['x-content-type-options']).toBe('nosniff');
+    expect(healthRes.headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(healthRes.headers['content-security-policy']).toBeDefined();
+    expect(healthRes.headers['x-powered-by']).toBeUndefined();
+
+    for (let i = 0; i < 5; i += 1) {
+      const attemptRes = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send({
+          email: 'e2e-owner@example.com',
+          password: 'WrongPassword',
+        })
+        .expect(401);
+      expect(attemptRes.headers['x-ratelimit-limit']).toBe('5');
+    }
+
+    const throttledRes = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({
+        email: 'e2e-owner@example.com',
+        password: 'WrongPassword',
+      })
+      .expect(429);
+
+    expect(throttledRes.body.statusCode).toBe(429);
   });
 });
