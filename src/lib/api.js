@@ -250,12 +250,40 @@ export function toServiceLogPayload(formData, vehicleId) {
   return payload;
 }
 
+const ACCESS_TOKEN_STORAGE_KEY = "garasiu_access_token";
+
+function getStoredAccessToken() {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setStoredAccessToken(token) {
+  if (typeof window === "undefined") return;
+  try {
+    if (token) {
+      window.localStorage.setItem(ACCESS_TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
 async function request(path, options = {}) {
+  const token = getStoredAccessToken();
+  const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...authHeaders,
       ...(options.headers || {}),
     },
   });
@@ -271,6 +299,7 @@ async function request(path, options = {}) {
   }
 
   if (response.status === 401 && typeof window !== "undefined") {
+    setStoredAccessToken(null);
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     window.location.assign("/auth");
     throw new Error("Session expired or unauthorized. Redirecting to login...");
@@ -297,6 +326,9 @@ export const authApi = {
     if (!res.ok) {
       throw new Error(data?.message || "Invalid email or password");
     }
+    if (data?.accessToken) {
+      setStoredAccessToken(data.accessToken);
+    }
     return data;
   },
   async signup({ fullName, email, primaryVehicle, password }) {
@@ -309,21 +341,29 @@ export const authApi = {
     if (!res.ok) {
       throw new Error(data?.message || "Failed to create account");
     }
+    if (data?.accessToken) {
+      setStoredAccessToken(data.accessToken);
+    }
     return data;
   },
   async logout() {
+    setStoredAccessToken(null);
     await fetch("/api/auth/logout", { method: "POST" });
   },
   async me() {
     const res = await fetch("/api/auth/me", { credentials: "include" });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401 && typeof window !== "undefined") {
+      setStoredAccessToken(null);
       await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
       window.location.assign("/auth");
       throw new Error("Session expired or unauthorized.");
     }
     if (!res.ok) {
       throw new Error(data?.message || "Failed to load user profile");
+    }
+    if (data?.accessToken) {
+      setStoredAccessToken(data.accessToken);
     }
     return data.user || null;
   },

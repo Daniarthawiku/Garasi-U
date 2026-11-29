@@ -25,7 +25,10 @@ export async function GET() {
       return NextResponse.json(data, { status: backendRes.status });
     }
 
-    return NextResponse.json({ user: data }, { status: 200 });
+    return NextResponse.json(
+      { user: data, accessToken: token },
+      { status: 200 }
+    );
   } catch {
     return NextResponse.json(
       { message: "Auth server unreachable" },

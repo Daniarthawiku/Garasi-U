@@ -1,4 +1,5 @@
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import { createInMemoryPrismaMock } from '../prisma/prisma-mock.helper.js';
@@ -12,6 +13,12 @@ describe('AuthService', () => {
   beforeEach(async () => {
     prismaMock = createInMemoryPrismaMock();
     const module: TestingModule = await Test.createTestingModule({
+      imports: [
+        JwtModule.register({
+          secret: 'garasiu-local-dev-secret-9f4c2a8b1d7e6035',
+          signOptions: { expiresIn: '1d' },
+        }),
+      ],
       providers: [
         AuthService,
         {
@@ -24,7 +31,7 @@ describe('AuthService', () => {
     authService = module.get<AuthService>(AuthService);
   });
 
-  it('should register a new user with bcrypt hash, verify login, and verify issued token', async () => {
+  it('should register a new user with bcrypt hash, verify login, and verify issued JWT', async () => {
     const signupResult = await authService.signup({
       fullName: 'Karl Benz',
       email: 'newowner@example.com',
@@ -33,6 +40,7 @@ describe('AuthService', () => {
     });
 
     expect(signupResult.accessToken).toBeDefined();
+    expect(signupResult.accessToken.split('.')).toHaveLength(3);
     expect(signupResult.user.email).toBe('newowner@example.com');
 
     const storedUser = await prismaMock.user.findUnique({
@@ -50,11 +58,13 @@ describe('AuthService', () => {
       password: 'StrongPassword123!',
     });
     expect(loginResult.accessToken).toBeDefined();
+    expect(loginResult.accessToken.split('.')).toHaveLength(3);
     expect(loginResult.user.id).toBe(signupResult.user.id);
 
-    const payload = authService.verifyToken(signupResult.accessToken);
+    const payload = authService.verifyToken(loginResult.accessToken);
     expect(payload.sub).toBe(signupResult.user.id);
     expect(payload.email).toBe('newowner@example.com');
+    expect(payload.exp).toBeDefined();
   });
 
   it('should reject duplicate signup emails and wrong login passwords', async () => {

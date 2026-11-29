@@ -1,4 +1,4 @@
-import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -7,6 +7,7 @@ import {
   OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -39,16 +40,13 @@ export type { AuthTokenPayload, PublicUser };
 
 @Injectable()
 export class AuthService implements OnModuleInit {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly jwtService: JwtService,
+  ) {}
 
   async onModuleInit(): Promise<void> {
     await this.seedLocalDummyAccount();
-  }
-
-  private getSigningSecret(): string {
-    return (
-      process.env.AUTH_SECRET || 'garasiu-local-dev-secret-9f4c2a8b1d7e6035'
-    );
   }
 
   private async hashPassword(password: string): Promise<string> {
@@ -117,50 +115,35 @@ export class AuthService implements OnModuleInit {
     }
   }
 
-  private signToken(payload: AuthTokenPayload): string {
-    const encodedPayload = Buffer.from(JSON.stringify(payload)).toString(
-      'base64url',
+  private async signToken(
+    user: StoredUserRecord,
+    expiresInSeconds: number,
+  ): Promise<string> {
+    return this.jwtService.signAsync(
+      {
+        sub: user.id,
+        email: user.email,
+        name: user.name,
+      },
+      { expiresIn: expiresInSeconds },
     );
-    const signature = createHmac('sha256', this.getSigningSecret())
-      .update(encodedPayload)
-      .digest('base64url');
-    return `${encodedPayload}.${signature}`;
   }
 
   verifyToken(token: string): AuthTokenPayload {
-    const parts = token.split('.');
-    if (parts.length !== 2) {
-      throw new UnauthorizedException('Invalid authentication token');
-    }
-
-    const [encodedPayload, providedSignature] = parts;
-    const expectedSignature = createHmac('sha256', this.getSigningSecret())
-      .update(encodedPayload)
-      .digest('base64url');
-
-    const providedBuf = Buffer.from(providedSignature);
-    const expectedBuf = Buffer.from(expectedSignature);
-    if (
-      providedBuf.length !== expectedBuf.length ||
-      !timingSafeEqual(providedBuf, expectedBuf)
-    ) {
-      throw new UnauthorizedException('Invalid authentication signature');
-    }
-
-    let payload: AuthTokenPayload;
     try {
-      payload = JSON.parse(
-        Buffer.from(encodedPayload, 'base64url').toString('utf8'),
-      ) as AuthTokenPayload;
-    } catch {
-      throw new UnauthorizedException('Malformed authentication token');
+      const payload = this.jwtService.verify<AuthTokenPayload>(token);
+      if (!payload?.sub) {
+        throw new UnauthorizedException('Malformed authentication token');
+      }
+      return payload;
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
+      throw new UnauthorizedException(
+        'Invalid or expired authentication token',
+      );
     }
-
-    if (!payload.sub || !payload.exp || payload.exp <= Date.now()) {
-      throw new UnauthorizedException('Authentication session has expired');
-    }
-
-    return payload;
   }
 
   private toPublicUser(user: StoredUserRecord): PublicUser {
@@ -187,15 +170,8 @@ export class AuthService implements OnModuleInit {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    const ttlMs = loginDto.rememberMe
-      ? 7 * 24 * 60 * 60 * 1000
-      : 24 * 60 * 60 * 1000;
-    const accessToken = this.signToken({
-      sub: user.id,
-      email: user.email,
-      name: user.name,
-      exp: Date.now() + ttlMs,
-    });
+    const ttlSeconds = loginDto.rememberMe ? 7 * 24 * 60 * 60 : 24 * 60 * 60;
+    const accessToken = await this.signToken(user, ttlSeconds);
 
     return {
       accessToken,
@@ -228,12 +204,7 @@ export class AuthService implements OnModuleInit {
       },
     });
 
-    const accessToken = this.signToken({
-      sub: newUser.id,
-      email: newUser.email,
-      name: newUser.name,
-      exp: Date.now() + 24 * 60 * 60 * 1000,
-    });
+    const accessToken = await this.signToken(newUser, 24 * 60 * 60);
 
     return {
       accessToken,

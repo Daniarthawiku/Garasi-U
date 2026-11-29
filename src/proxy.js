@@ -5,20 +5,33 @@ const AUTH_PATHS = new Set(["/auth", "/login", "/signup"]);
 const SESSION_COOKIE_NAME = "garasiu_session";
 
 function getSigningSecret() {
-  return process.env.AUTH_SECRET || "garasiu-local-dev-secret-9f4c2a8b1d7e6035";
+  return (
+    process.env.JWT_SECRET ||
+    process.env.AUTH_SECRET ||
+    "garasiu-local-dev-secret-9f4c2a8b1d7e6035"
+  );
 }
 
 function isValidSessionToken(token) {
   if (!token || typeof token !== "string") return false;
 
   const parts = token.split(".");
-  if (parts.length !== 2) return false;
+  if (parts.length !== 3) return false;
 
-  const [encodedPayload, providedSignature] = parts;
-  if (!encodedPayload || !providedSignature) return false;
+  const [encodedHeader, encodedPayload, providedSignature] = parts;
+  if (!encodedHeader || !encodedPayload || !providedSignature) return false;
+
+  try {
+    const header = JSON.parse(
+      Buffer.from(encodedHeader, "base64url").toString("utf8")
+    );
+    if (header?.alg !== "HS256") return false;
+  } catch {
+    return false;
+  }
 
   const expectedSignature = createHmac("sha256", getSigningSecret())
-    .update(encodedPayload)
+    .update(`${encodedHeader}.${encodedPayload}`)
     .digest("base64url");
 
   const providedBuf = Buffer.from(providedSignature);
@@ -34,7 +47,9 @@ function isValidSessionToken(token) {
     const payload = JSON.parse(
       Buffer.from(encodedPayload, "base64url").toString("utf8")
     );
-    return Boolean(payload?.sub && payload?.exp && payload.exp > Date.now());
+    return Boolean(
+      payload?.sub && payload?.exp && payload.exp * 1000 > Date.now()
+    );
   } catch {
     return false;
   }

@@ -27,7 +27,10 @@ export async function POST(request) {
       );
     }
 
-    const response = NextResponse.json({ user: data.user }, { status: 201 });
+    const response = NextResponse.json(
+      { accessToken: data.accessToken, user: data.user },
+      { status: 201 }
+    );
     response.cookies.set("garasiu_session", data.accessToken, {
       httpOnly: true,
       sameSite: "lax",

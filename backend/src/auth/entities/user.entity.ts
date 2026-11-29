@@ -24,5 +24,6 @@ export interface AuthTokenPayload {
   sub: string;
   email: string;
   name: string;
-  exp: number;
+  iat?: number;
+  exp?: number;
 }
