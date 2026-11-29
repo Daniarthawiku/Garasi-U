@@ -1,10 +1,4 @@
-import {
-  createHmac,
-  randomBytes,
-  randomUUID,
-  scryptSync,
-  timingSafeEqual,
-} from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -13,10 +7,13 @@ import {
   OnModuleInit,
   UnauthorizedException,
 } from '@nestjs/common';
+import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { SignupDto } from './dto/signup.dto.js';
 import { AuthTokenPayload, PublicUser } from './entities/user.entity.js';
+
+const BCRYPT_SALT_ROUNDS = 10;
 
 interface DummyAccountJson {
   id?: string;
@@ -54,18 +51,16 @@ export class AuthService implements OnModuleInit {
     );
   }
 
-  private hashPassword(password: string, salt: string): string {
-    return scryptSync(password, salt, 64).toString('hex');
+  private async hashPassword(password: string): Promise<string> {
+    return bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
   }
 
-  private verifyPassword(password: string, user: StoredUserRecord): boolean {
-    const computed = Buffer.from(
-      this.hashPassword(password, user.passwordSalt),
-      'hex',
-    );
-    const stored = Buffer.from(user.passwordHash, 'hex');
-    if (computed.length !== stored.length) return false;
-    return timingSafeEqual(computed, stored);
+  private async verifyPassword(
+    password: string,
+    user: StoredUserRecord,
+  ): Promise<boolean> {
+    if (!user.passwordHash) return false;
+    return bcrypt.compare(password, user.passwordHash);
   }
 
   private async seedLocalDummyAccount(): Promise<void> {
@@ -87,9 +82,19 @@ export class AuthService implements OnModuleInit {
       const existing = await this.prisma.user.findUnique({
         where: { email: normalizedEmail },
       });
-      if (existing) return;
+      if (existing) {
+        if (!existing.passwordHash.startsWith('$2')) {
+          await this.prisma.user.update({
+            where: { id: existing.id },
+            data: {
+              passwordSalt: '',
+              passwordHash: await this.hashPassword(parsed.password),
+            },
+          });
+        }
+        return;
+      }
 
-      const passwordSalt = randomBytes(16).toString('hex');
       const isUuid =
         typeof parsed.id === 'string' &&
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
@@ -102,8 +107,8 @@ export class AuthService implements OnModuleInit {
           name: parsed.name?.trim() || 'GarasiU Owner',
           email: normalizedEmail,
           primaryVehicle: parsed.primaryVehicle?.trim() || null,
-          passwordSalt,
-          passwordHash: this.hashPassword(parsed.password, passwordSalt),
+          passwordSalt: '',
+          passwordHash: await this.hashPassword(parsed.password),
           isActive: true,
         },
       });
@@ -178,7 +183,7 @@ export class AuthService implements OnModuleInit {
       where: { email: normalizedEmail },
     });
 
-    if (!user || !this.verifyPassword(loginDto.password, user)) {
+    if (!user || !(await this.verifyPassword(loginDto.password, user))) {
       throw new UnauthorizedException('Invalid email or password');
     }
 
@@ -211,14 +216,14 @@ export class AuthService implements OnModuleInit {
       );
     }
 
-    const passwordSalt = randomBytes(16).toString('hex');
+    const passwordHash = await this.hashPassword(signupDto.password);
     const newUser = await this.prisma.user.create({
       data: {
         name: signupDto.fullName.trim(),
         email: normalizedEmail,
         primaryVehicle: signupDto.primaryVehicle?.trim() || null,
-        passwordSalt,
-        passwordHash: this.hashPassword(signupDto.password, passwordSalt),
+        passwordSalt: '',
+        passwordHash,
         isActive: true,
       },
     });

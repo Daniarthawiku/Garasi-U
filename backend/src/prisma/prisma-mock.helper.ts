@@ -55,6 +55,22 @@ export function createInMemoryPrismaMock() {
         users.push(created);
         return created;
       },
+      update: async ({
+        where,
+        data,
+      }: {
+        where: { id?: string; email?: string };
+        data: Partial<PrismaUser>;
+      }) => {
+        const user = users.find(
+          (u) =>
+            (where.id !== undefined && u.id === where.id) ||
+            (where.email !== undefined && u.email === where.email),
+        );
+        if (!user) throw new Error('User not found');
+        Object.assign(user, data, { updatedAt: new Date() });
+        return user;
+      },
     },
     vehicle: {
       findFirst: async ({

@@ -1,19 +1,22 @@
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
+import * as bcrypt from 'bcrypt';
 import { createInMemoryPrismaMock } from '../prisma/prisma-mock.helper.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthService } from './auth.service.js';
 
 describe('AuthService', () => {
   let authService: AuthService;
+  let prismaMock: ReturnType<typeof createInMemoryPrismaMock>;
 
   beforeEach(async () => {
+    prismaMock = createInMemoryPrismaMock();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,
         {
           provide: PrismaService,
-          useValue: createInMemoryPrismaMock(),
+          useValue: prismaMock,
         },
       ],
     }).compile();
@@ -21,7 +24,7 @@ describe('AuthService', () => {
     authService = module.get<AuthService>(AuthService);
   });
 
-  it('should register a new user via signup and verify issued token', async () => {
+  it('should register a new user with bcrypt hash, verify login, and verify issued token', async () => {
     const signupResult = await authService.signup({
       fullName: 'Karl Benz',
       email: 'newowner@example.com',
@@ -31,6 +34,23 @@ describe('AuthService', () => {
 
     expect(signupResult.accessToken).toBeDefined();
     expect(signupResult.user.email).toBe('newowner@example.com');
+
+    const storedUser = await prismaMock.user.findUnique({
+      where: { email: 'newowner@example.com' },
+    });
+    expect(storedUser).not.toBeNull();
+    expect(storedUser!.passwordHash).not.toBe('StrongPassword123!');
+    expect(storedUser!.passwordHash).toMatch(/^\$2[aby]\$\d{2}\$/);
+    await expect(
+      bcrypt.compare('StrongPassword123!', storedUser!.passwordHash),
+    ).resolves.toBe(true);
+
+    const loginResult = await authService.login({
+      email: 'newowner@example.com',
+      password: 'StrongPassword123!',
+    });
+    expect(loginResult.accessToken).toBeDefined();
+    expect(loginResult.user.id).toBe(signupResult.user.id);
 
     const payload = authService.verifyToken(signupResult.accessToken);
     expect(payload.sub).toBe(signupResult.user.id);
