@@ -30,8 +30,9 @@ export class AuthGuard implements CanActivate {
 
   private extractToken(request: Request): string | null {
     const authHeader = request.headers.authorization;
-    if (authHeader?.startsWith('Bearer ')) {
-      return authHeader.slice(7).trim();
+    if (authHeader !== undefined) {
+      const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
+      return match ? match[1].trim() : null;
     }
 
     const cookieHeader = request.headers.cookie;

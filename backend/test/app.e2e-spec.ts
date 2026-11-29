@@ -58,6 +58,15 @@ describe('GarasiU API Endpoints (e2e)', () => {
     await request(app.getHttpServer()).get('/auth/me').expect(401);
 
     await request(app.getHttpServer())
+      .get('/vehicles')
+      .set('Authorization', 'Bearer invalid.jwt.token')
+      .expect(401);
+    await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Authorization', 'Bearer invalid.jwt.token')
+      .expect(401);
+
+    await request(app.getHttpServer())
       .post('/auth/login')
       .send({
         email: 'e2e-owner@example.com',
