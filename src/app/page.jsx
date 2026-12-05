@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import { Car } from "lucide-react";
 import Header from "@/components/shared/organisms/Header";
 import DashboardHero from "@/components/dashboard/molecules/DashboardHero";
 import MetricWidget from "@/components/dashboard/molecules/MetricWidget";
@@ -406,23 +407,11 @@ export default function DashboardPage() {
           </div>
         ) : vehicles.length === 0 ? (
           <div className="mx-4 my-10 rounded-xl border border-dashed border-line-subtle bg-surface-raised/40 py-16 text-center text-gray-500 md:mx-14">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
+            <Car
+              aria-hidden="true"
+              strokeWidth={1.5}
               className="mx-auto mb-3 h-10 w-10 text-slate-600"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth="1.5"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"
-              />
-              <circle cx="7" cy="17" r="2" />
-              <path d="M9 17h6" />
-              <circle cx="17" cy="17" r="2" />
-            </svg>
+            />
             <p className="text-base font-medium text-gray-400">
               No vehicle data available yet.
             </p>

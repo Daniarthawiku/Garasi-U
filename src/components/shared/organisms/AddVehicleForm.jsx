@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Car, CircleCheck, X } from "lucide-react";
 
 const EMPTY_FORM = {
   nickname: "",
@@ -124,24 +125,10 @@ export default function AddVehicleForm({
         <div className="mb-5 flex items-center justify-between border-b border-line-subtle/60 pb-4">
           <div className="flex items-center gap-2.5">
             <span className="text-action">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-6 w-6"
-              >
-                <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2" />
-                <circle cx="7" cy="17" r="2" />
-                <path d="M9 17h6" />
-                <circle cx="17" cy="17" r="2" />
-              </svg>
+              <Car strokeWidth={2} aria-hidden="true" className="h-6 w-6" />
             </span>
             <h2 className="font-heading text-lg font-bold tracking-tight text-ink-primary">
-              {isEditMode ? "Edit Vehicle" : "Add New Vehicle"}
+              {isEditMode ? "Edit Vehicle" : "Add Vehicle"}
             </h2>
           </div>
 
@@ -152,19 +139,7 @@ export default function AddVehicleForm({
               aria-label="Close"
               className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-line-subtle text-ink-secondary transition hover:border-line-bright hover:text-ink-primary"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4 w-4"
-              >
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
+              <X strokeWidth={2} aria-hidden="true" className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -367,19 +342,11 @@ export default function AddVehicleForm({
               disabled={isSubmitting}
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-action px-4 py-3 font-heading text-sm font-bold text-canvas shadow-md shadow-action/20 transition-all duration-200 hover:bg-action-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+              <CircleCheck
+                strokeWidth={2.5}
+                aria-hidden="true"
                 className="h-4 w-4"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <path d="m9 12 2 2 4-4" />
-              </svg>
+              />
               <span>
                 {isSubmitting
                   ? "Saving..."

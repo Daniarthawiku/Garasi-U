@@ -47,11 +47,7 @@ export default function FuelHero({
           onClick={onAddFuelClick}
           className="inline-flex cursor-pointer items-center justify-center gap-2 self-end rounded border-0 bg-action px-3 py-2 font-heading text-sm font-semibold text-canvas transition-all duration-200 hover:opacity-90 active:scale-95"
         >
-          <Icon
-            name="local_gas_station"
-            size={18}
-            className="[font-variation-settings:'FILL'_1]"
-          />
+          <Icon name="local_gas_station" size={18} />
           <span>{actionLabel}</span>
         </button>
       </div>

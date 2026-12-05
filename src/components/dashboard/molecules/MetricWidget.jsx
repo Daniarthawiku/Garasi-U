@@ -1,3 +1,5 @@
+import { Car, CreditCard, Fuel, ShieldCheck } from "lucide-react";
+
 const ICON_VARIANTS = {
   cyan: "text-[#38BDF8] border-[#38BDF8]/25 bg-[#38BDF8]/10",
   danger: "text-[#EF4444] border-[#EF4444]/25 bg-[#EF4444]/10",
@@ -27,86 +29,27 @@ const TOP_ACCENT_BARS = {
   none: "",
 };
 
+const TELEMETRY_ICONS = {
+  fuel: Fuel,
+  health: ShieldCheck,
+  spend: CreditCard,
+  fleet: Car,
+};
+
 function TelemetryIcon({ type }) {
-  if (type === "fuel") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className="h-3.5 w-3.5 sm:h-4 sm:w-4"
-      >
-        <path d="M4 20V6a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v14" />
-        <path d="M3 20h13" />
-        <path d="M7 8h5" />
-        <path d="M15 9h2a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2v0a1 1 0 0 0 1-1V9.5L19.5 7" />
-      </svg>
-    );
-  }
-
-  if (type === "health") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className="h-3.5 w-3.5 sm:h-4 sm:w-4"
-      >
-        <path d="M12 3l7 3v6c0 4.5-3 7.9-7 9-4-1.1-7-4.5-7-9V6l7-3Z" />
-        <path d="M9 12l2 2 4-4" />
-      </svg>
-    );
-  }
-
-  if (type === "spend") {
-    return (
-      <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.75"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className="h-3.5 w-3.5 sm:h-4 sm:w-4"
-      >
-        <rect x="3" y="5" width="18" height="14" rx="2" />
-        <line x1="3" y1="10" x2="21" y2="10" />
-        <line x1="7" y1="15" x2="11" y2="15" />
-      </svg>
-    );
-  }
-
+  const IconComponent = TELEMETRY_ICONS[type] || Car;
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-      strokeLinejoin="round"
+    <IconComponent
+      strokeWidth={1.75}
       aria-hidden="true"
       className="h-3.5 w-3.5 sm:h-4 sm:w-4"
-    >
-      <path d="M19 16h1.5a1.5 1.5 0 0 0 1.5-1.5v-2.2a2 2 0 0 0-1.3-1.9L18 9.4l-2.2-2.7A2 2 0 0 0 14.2 6H7.8a2 2 0 0 0-1.7 1L4.2 10.2A3 3 0 0 0 3 12.6v1.9A1.5 1.5 0 0 0 4.5 16H6" />
-      <circle cx="8" cy="16.5" r="1.75" />
-      <circle cx="16.5" cy="16.5" r="1.75" />
-      <path d="M9.75 16.5h5" />
-    </svg>
+    />
   );
 }
 
 /**
  * [Atomic Design: MOLECULE - Dashboard]
- * MetricWidget - Bento telemetry KPI card with inline SVG telemetry icons and responsive sizing.
+ * MetricWidget - Bento telemetry KPI card with Lucide telemetry icons and responsive sizing.
  */
 export default function MetricWidget({
   label,
