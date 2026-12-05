@@ -1,3 +1,4 @@
+import { memo } from "react";
 import Link from "next/link";
 import PartProgressBar from "../atoms/PartProgressBar";
 
@@ -44,8 +45,9 @@ function StatBox({ label, value, unit }) {
 /**
  * [Atomic Design: ORGANISM — Dashboard]
  * VehicleCard — Kartu detail unit kendaraan beserta status keausan komponen.
+ * Dibungkus React.memo agar tidak melakukan render ulang saat state modal induk berubah.
  */
-export default function VehicleCard({
+function VehicleCard({
   id,
   type,
   name,
@@ -190,4 +192,6 @@ export default function VehicleCard({
     </article>
   );
 }
+
+export default memo(VehicleCard);
 

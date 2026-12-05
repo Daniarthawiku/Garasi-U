@@ -1,16 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Header from "@/components/shared/organisms/Header";
 import FuelHero from "@/components/fuel-log/organisms/FuelHero";
 import FuelMetricCard from "@/components/fuel-log/molecules/FuelMetricCard";
 import FuelEfficiencyChart from "@/components/fuel-log/organisms/FuelEfficiencyChart";
 import FuelLogTable from "@/components/fuel-log/organisms/FuelLogTable";
-import AddFuelModal from "@/components/fuel-log/organisms/AddFuelModal";
-import AddVehicleForm from "@/components/shared/organisms/AddVehicleForm";
 import Footer from "@/components/shared/organisms/Footer";
-import { defaultProfile, navLinks } from "@/data/garageData";
+import { navLinks } from "@/data/garageData";
 import { fuelLogsApi, vehiclesApi } from "@/lib/api";
+import { calculateFuelSummary } from "@/lib/utils";
+
+const AddFuelModal = dynamic(
+  () => import("@/components/fuel-log/organisms/AddFuelModal"),
+  { ssr: false }
+);
+const AddVehicleForm = dynamic(
+  () => import("@/components/shared/organisms/AddVehicleForm"),
+  { ssr: false }
+);
 
 const numberID = new Intl.NumberFormat("id-ID");
 
@@ -61,41 +70,15 @@ function buildFuelMetrics(logs = [], claimEfficiency = 11.5) {
     ];
   }
 
-  const validEfficiencyLogs = logs.filter(
-    (item) => typeof item.efficiency === "number" && item.efficiency > 0
-  );
-  const avgEfficiency =
-    validEfficiencyLogs.length > 0
-      ? validEfficiencyLogs.reduce((acc, item) => acc + item.efficiency, 0) /
-        validEfficiencyLogs.length
-      : 0;
-
-  const totalMileage = logs.reduce(
-    (acc, item) => acc + Number(item.mileage || 0),
-    0
-  );
-  const totalPriceWithMileage = logs.reduce(
-    (acc, item) =>
-      typeof item.mileage === "number" && item.mileage > 0
-        ? acc + Number(item.price || 0)
-        : acc,
-    0
-  );
-  const costPerKm =
-    totalMileage > 0 ? Math.round(totalPriceWithMileage / totalMileage) : 0;
+  const { avgEfficiency, totalMileage, costPerKm, validEfficiencyCount } =
+    calculateFuelSummary(logs);
 
   const latestMonthPrefix = logs[0]?.rawDate?.slice(0, 7) || "";
   const activeMonthLogs = latestMonthPrefix
     ? logs.filter((l) => l.rawDate?.startsWith(latestMonthPrefix))
     : logs;
-  const monthSpend = activeMonthLogs.reduce(
-    (acc, item) => acc + Number(item.price || 0),
-    0
-  );
-  const monthLiters = activeMonthLogs.reduce(
-    (acc, item) => acc + Number(item.volume || 0),
-    0
-  );
+  const { totalSpend: monthSpend, totalLiters: monthLiters } =
+    calculateFuelSummary(activeMonthLogs);
 
   const isOptimal = avgEfficiency >= claimEfficiency - 0.5;
   const latestDateLabel = logs[0]?.date
@@ -112,11 +95,11 @@ function buildFuelMetrics(logs = [], claimEfficiency = 11.5) {
       unit: "km / Liter",
       valueVariant: "cyan",
       subtitle:
-        validEfficiencyLogs.length > 0
+        validEfficiencyCount > 0
           ? "Based on full-to-full tracking"
           : "Need 2 full-tank entries to calculate",
       badge:
-        validEfficiencyLogs.length > 0
+        validEfficiencyCount > 0
           ? {
               text: isOptimal ? "Optimal" : "Below Claim",
               icon: "check_circle",
@@ -294,72 +277,103 @@ export default function FuelLogPage() {
     };
   }, [selectedVehicleId]);
 
-  const activeVehicle =
-    vehicles.find((v) => v.id === selectedVehicleId) || vehicles[0] || null;
+  const activeVehicle = useMemo(
+    () =>
+      vehicles.find((v) => v.id === selectedVehicleId) || vehicles[0] || null,
+    [vehicles, selectedVehicleId]
+  );
 
-  const filteredTableLogs =
-    tableFilter === "FULL_TANK"
-      ? fuelLogs.filter((l) => l.status === "Full Tank")
-      : fuelLogs;
+  const filteredTableLogs = useMemo(
+    () =>
+      tableFilter === "FULL_TANK"
+        ? fuelLogs.filter((l) => l.status === "Full Tank")
+        : fuelLogs,
+    [fuelLogs, tableFilter]
+  );
 
-  const chartDataPoints =
-    chartFilter === "Last 30 days"
-      ? fuelLogs.slice(0, 4)
-      : chartFilter === "3 Month"
-        ? fuelLogs.slice(0, 5)
-        : fuelLogs;
+  const chartDataPoints = useMemo(
+    () =>
+      chartFilter === "Last 30 days"
+        ? fuelLogs.slice(0, 4)
+        : chartFilter === "3 Month"
+          ? fuelLogs.slice(0, 5)
+          : fuelLogs,
+    [fuelLogs, chartFilter]
+  );
 
-  const metrics = buildFuelMetrics(fuelLogs, 11.5);
+  const metrics = useMemo(() => buildFuelMetrics(fuelLogs, 11.5), [fuelLogs]);
 
-  const handleOpenCreateFuel = () => {
+  const handleOpenCreateFuel = useCallback(() => {
     if (!activeVehicle) {
       setErrorMessage("Please add a vehicle first before recording fuel logs.");
       return;
     }
     setEditingFuel(null);
     setIsFuelModalOpen(true);
-  };
+  }, [activeVehicle]);
 
-  const handleOpenEditFuel = (logId) => {
-    const target = fuelLogs.find((item) => item.id === logId) || null;
-    setEditingFuel(target);
-    setIsFuelModalOpen(true);
-  };
+  const handleCloseFuelModal = useCallback(() => {
+    setIsFuelModalOpen(false);
+    setEditingFuel(null);
+  }, []);
 
-  const handleSaveFuelLog = async (fuelPayload) => {
-    if (!activeVehicle) return;
+  const handleOpenEditFuel = useCallback(
+    (logId) => {
+      const target = fuelLogs.find((item) => item.id === logId) || null;
+      setEditingFuel(target);
+      setIsFuelModalOpen(true);
+    },
+    [fuelLogs]
+  );
 
-    if (editingFuel?.id) {
-      await fuelLogsApi.update(editingFuel.id, fuelPayload);
-    } else {
-      await fuelLogsApi.create(activeVehicle.id, fuelPayload);
-    }
+  const handleSaveFuelLog = useCallback(
+    async (fuelPayload) => {
+      if (!activeVehicle) return;
 
-    await loadFuelLogsForVehicle(activeVehicle.id);
-  };
+      if (editingFuel?.id) {
+        await fuelLogsApi.update(editingFuel.id, fuelPayload);
+      } else {
+        await fuelLogsApi.create(activeVehicle.id, fuelPayload);
+      }
 
-  const handleDeleteFuelLog = async (targetId) => {
-    const confirmed =
-      typeof window === "undefined" ||
-      window.confirm("Delete this fuel log record?");
-    if (!confirmed) return;
+      await loadFuelLogsForVehicle(activeVehicle.id);
+    },
+    [activeVehicle, editingFuel, loadFuelLogsForVehicle]
+  );
 
-    try {
-      setErrorMessage("");
-      await fuelLogsApi.remove(targetId);
-      await loadFuelLogsForVehicle(activeVehicle?.id);
-    } catch (err) {
-      setErrorMessage(err?.message || "Failed to delete fuel log.");
-    }
-  };
+  const handleDeleteFuelLog = useCallback(
+    async (targetId) => {
+      const confirmed =
+        typeof window === "undefined" ||
+        window.confirm("Delete this fuel log record?");
+      if (!confirmed) return;
 
-  const handleAddVehicle = async (formData) => {
+      try {
+        setErrorMessage("");
+        await fuelLogsApi.remove(targetId);
+        await loadFuelLogsForVehicle(activeVehicle?.id);
+      } catch (err) {
+        setErrorMessage(err?.message || "Failed to delete fuel log.");
+      }
+    },
+    [activeVehicle, loadFuelLogsForVehicle]
+  );
+
+  const handleOpenVehicleModal = useCallback(() => {
+    setIsVehicleModalOpen(true);
+  }, []);
+
+  const handleCloseVehicleModal = useCallback(() => {
+    setIsVehicleModalOpen(false);
+  }, []);
+
+  const handleAddVehicle = useCallback(async (formData) => {
     const createdVehicle = await vehiclesApi.create(formData);
     setVehicles((prev) => [createdVehicle, ...prev]);
     setSelectedVehicleId(createdVehicle.id);
-  };
+  }, []);
 
-  const handleExportCsv = () => {
+  const handleExportCsv = useCallback(() => {
     if (!filteredTableLogs.length || !activeVehicle) return;
     const headers = [
       "Date,Odometer,Mileage,Fuel Type,Volume (L),Price (Rp),Efficiency (km/L),Status",
@@ -376,17 +390,14 @@ export default function FuelLogPage() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-  };
+  }, [filteredTableLogs, activeVehicle]);
 
   return (
     <>
       <Header
-        title="Welcome to GarasiU"
         navLinks={navLinks}
-        activeHref="/fuel-log"
-        ctaLabel="+ Add New Vehicle"
-        onCtaClick={() => setIsVehicleModalOpen(true)}
-        profile={defaultProfile}
+        ctaLabel="+ Add Vehicle"
+        onCtaClick={handleOpenVehicleModal}
       />
 
       <main className="flex flex-1 flex-col gap-6 px-4 py-6 md:gap-8 md:px-14 md:py-8">
@@ -470,10 +481,7 @@ export default function FuelLogPage() {
         <AddFuelModal
           key={editingFuel?.id || "new-fuel"}
           isOpen={isFuelModalOpen}
-          onClose={() => {
-            setIsFuelModalOpen(false);
-            setEditingFuel(null);
-          }}
+          onClose={handleCloseFuelModal}
           onSubmit={handleSaveFuelLog}
           vehicleName={activeVehicle?.name}
           lastOdometer={activeVehicle?.odometer || 0}
@@ -486,7 +494,7 @@ export default function FuelLogPage() {
         <AddVehicleForm
           key="fuel-page-new-vehicle"
           isOpen={isVehicleModalOpen}
-          onClose={() => setIsVehicleModalOpen(false)}
+          onClose={handleCloseVehicleModal}
           onSubmit={handleAddVehicle}
         />
       )}

@@ -1,15 +1,20 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Header from "@/components/shared/organisms/Header";
 import DashboardHero from "@/components/dashboard/molecules/DashboardHero";
 import MetricWidget from "@/components/dashboard/molecules/MetricWidget";
 import VehicleCard from "@/components/dashboard/organisms/VehicleCard";
-import AddVehicleForm from "@/components/shared/organisms/AddVehicleForm";
 import { getPartStatus } from "@/components/dashboard/atoms/PartProgressBar";
 import Footer from "@/components/shared/organisms/Footer";
 import { navLinks } from "@/data/garageData";
 import { authApi, fuelLogsApi, serviceLogsApi, vehiclesApi } from "@/lib/api";
+
+const AddVehicleForm = dynamic(
+  () => import("@/components/shared/organisms/AddVehicleForm"),
+  { ssr: false }
+);
 
 const numberID = new Intl.NumberFormat("id-ID");
 
@@ -230,82 +235,106 @@ export default function DashboardPage() {
     };
   }, []);
 
-  const handleOpenCreateModal = () => {
+  const handleOpenCreateModal = useCallback(() => {
     setEditingVehicle(null);
     setIsModalOpen(true);
-  };
+  }, []);
 
-  const handleOpenEditModal = (vehicleId) => {
-    const target = vehicles.find((v) => v.id === vehicleId) || null;
-    setEditingVehicle(target);
-    setIsModalOpen(true);
-  };
+  const handleCloseModal = useCallback(() => {
+    setIsModalOpen(false);
+    setEditingVehicle(null);
+  }, []);
 
-  const handleSaveVehicle = async (formData) => {
-    if (editingVehicle?.id) {
-      const updated = await vehiclesApi.update(editingVehicle.id, formData);
-      setVehicles((prev) =>
-        prev.map((v) => (v.id === updated.id ? updated : v))
-      );
-    } else {
-      const created = await vehiclesApi.create(formData);
-      setVehicles((prev) => [created, ...prev]);
-    }
-  };
+  const handleOpenEditModal = useCallback(
+    (vehicleId) => {
+      const target = vehicles.find((v) => v.id === vehicleId) || null;
+      setEditingVehicle(target);
+      setIsModalOpen(true);
+    },
+    [vehicles]
+  );
 
-  const handleDeleteVehicle = async (vehicleId) => {
-    const target = vehicles.find((v) => v.id === vehicleId);
-    const confirmed =
-      typeof window === "undefined" ||
-      window.confirm(
-        `Delete vehicle "${target?.name || vehicleId}" along with all its service records?`
-      );
-    if (!confirmed) return;
+  const handleSaveVehicle = useCallback(
+    async (formData) => {
+      if (editingVehicle?.id) {
+        const updated = await vehiclesApi.update(editingVehicle.id, formData);
+        setVehicles((prev) =>
+          prev.map((v) => (v.id === updated.id ? updated : v))
+        );
+      } else {
+        const created = await vehiclesApi.create(formData);
+        setVehicles((prev) => [created, ...prev]);
+      }
+    },
+    [editingVehicle]
+  );
 
-    try {
-      setErrorMessage("");
-      await vehiclesApi.remove(vehicleId);
-      setVehicles((prev) => prev.filter((v) => v.id !== vehicleId));
-      setServiceLogs((prev) => prev.filter((l) => l.vehicleId !== vehicleId));
-      setFuelLogs((prev) => prev.filter((l) => l.vehicleId !== vehicleId));
-    } catch (err) {
-      setErrorMessage(err?.message || "Failed to delete vehicle.");
-    }
-  };
+  const handleDeleteVehicle = useCallback(
+    async (vehicleId) => {
+      const target = vehicles.find((v) => v.id === vehicleId);
+      const confirmed =
+        typeof window === "undefined" ||
+        window.confirm(
+          `Delete vehicle "${target?.name || vehicleId}" along with all its service records?`
+        );
+      if (!confirmed) return;
 
-  const vehiclesWithTelemetry = vehicles.map((vehicle) => {
-    const vFuelLogs = fuelLogs.filter((l) => l.vehicleId === vehicle.id);
-    const vServiceLogs = serviceLogs.filter((l) => l.vehicleId === vehicle.id);
-    const validEff = vFuelLogs.filter(
-      (l) => typeof l.efficiency === "number" && l.efficiency > 0
-    );
-    const avgFuelEff =
-      validEff.length > 0
-        ? validEff.reduce((s, l) => s + l.efficiency, 0) / validEff.length
-        : null;
+      try {
+        setErrorMessage("");
+        await vehiclesApi.remove(vehicleId);
+        setVehicles((prev) => prev.filter((v) => v.id !== vehicleId));
+        setServiceLogs((prev) => prev.filter((l) => l.vehicleId !== vehicleId));
+        setFuelLogs((prev) => prev.filter((l) => l.vehicleId !== vehicleId));
+      } catch (err) {
+        setErrorMessage(err?.message || "Failed to delete vehicle.");
+      }
+    },
+    [vehicles]
+  );
 
-    const trackedKm = vFuelLogs.reduce(
-      (s, l) => s + (typeof l.mileage === "number" ? l.mileage : 0),
-      0
-    );
-    const totalVehicleSpend =
-      vFuelLogs.reduce((s, l) => s + (Number(l.price) || 0), 0) +
-      vServiceLogs.reduce((s, l) => s + (Number(l.cost) || 0), 0);
-    const estimatedCostPerKm =
-      trackedKm > 0 ? Math.round(totalVehicleSpend / trackedKm) : null;
+  const vehiclesWithTelemetry = useMemo(
+    () =>
+      vehicles.map((vehicle) => {
+        const vFuelLogs = fuelLogs.filter((l) => l.vehicleId === vehicle.id);
+        const vServiceLogs = serviceLogs.filter(
+          (l) => l.vehicleId === vehicle.id
+        );
+        const validEff = vFuelLogs.filter(
+          (l) => typeof l.efficiency === "number" && l.efficiency > 0
+        );
+        const avgFuelEff =
+          validEff.length > 0
+            ? validEff.reduce((s, l) => s + l.efficiency, 0) / validEff.length
+            : null;
 
-    return {
-      ...vehicle,
-      fuelEfficiency: avgFuelEff,
-      costPerKm: estimatedCostPerKm,
-    };
-  });
+        const trackedKm = vFuelLogs.reduce(
+          (s, l) => s + (typeof l.mileage === "number" ? l.mileage : 0),
+          0
+        );
+        const totalVehicleSpend =
+          vFuelLogs.reduce((s, l) => s + (Number(l.price) || 0), 0) +
+          vServiceLogs.reduce((s, l) => s + (Number(l.cost) || 0), 0);
+        const estimatedCostPerKm =
+          trackedKm > 0 ? Math.round(totalVehicleSpend / trackedKm) : null;
 
-  const { overdueCount, cards: metrics } = buildMetrics(
-    vehiclesWithTelemetry,
-    serviceLogs,
-    fuelLogs,
-    currentMonthPrefix
+        return {
+          ...vehicle,
+          fuelEfficiency: avgFuelEff,
+          costPerKm: estimatedCostPerKm,
+        };
+      }),
+    [vehicles, fuelLogs, serviceLogs]
+  );
+
+  const { overdueCount, cards: metrics } = useMemo(
+    () =>
+      buildMetrics(
+        vehiclesWithTelemetry,
+        serviceLogs,
+        fuelLogs,
+        currentMonthPrefix
+      ),
+    [vehiclesWithTelemetry, serviceLogs, fuelLogs, currentMonthPrefix]
   );
 
   return (
@@ -346,7 +375,7 @@ export default function DashboardPage() {
           <div className="mx-4 mb-4 flex items-center justify-between gap-3 text-xs text-ink-muted md:mx-14">
             <span className="font-mono">
               Showing <strong className="text-ink-primary">{vehicles.length}</strong>{" "}
-              vehicle(s) from NestJS API
+              vehicle(s) from your garage
             </span>
             <button
               type="button"
@@ -433,10 +462,7 @@ export default function DashboardPage() {
         <AddVehicleForm
           key={editingVehicle?.id || "new-vehicle"}
           isOpen={isModalOpen}
-          onClose={() => {
-            setIsModalOpen(false);
-            setEditingVehicle(null);
-          }}
+          onClose={handleCloseModal}
           onSubmit={handleSaveVehicle}
           initialData={editingVehicle}
         />

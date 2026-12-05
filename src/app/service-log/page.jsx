@@ -1,15 +1,24 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Header from "@/components/shared/organisms/Header";
 import ServiceHero from "@/components/service-log/organisms/ServiceHero";
 import ServiceSummaryCard from "@/components/service-log/molecules/ServiceSummaryCard";
 import ServiceTimelineTable from "@/components/service-log/organisms/ServiceTimelineTable";
-import RecordServiceModal from "@/components/service-log/organisms/RecordServiceModal";
-import AddVehicleForm from "@/components/shared/organisms/AddVehicleForm";
 import Footer from "@/components/shared/organisms/Footer";
-import { defaultProfile, navLinks } from "@/data/garageData";
+import { navLinks } from "@/data/garageData";
 import { serviceLogsApi, vehiclesApi } from "@/lib/api";
+import { useDebouncedValue } from "@/lib/useDebouncedValue";
+
+const RecordServiceModal = dynamic(
+  () => import("@/components/service-log/organisms/RecordServiceModal"),
+  { ssr: false }
+);
+const AddVehicleForm = dynamic(
+  () => import("@/components/shared/organisms/AddVehicleForm"),
+  { ssr: false }
+);
 
 const numberID = new Intl.NumberFormat("id-ID");
 
@@ -117,6 +126,8 @@ export default function ServiceLogPage() {
   const [serviceLogs, setServiceLogs] = useState([]);
   const [selectedTimeRange, setSelectedTimeRange] = useState("All Time");
   const [activeCategory, setActiveCategory] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const debouncedSearchQuery = useDebouncedValue(searchQuery, 300);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
@@ -244,78 +255,118 @@ export default function ServiceLogPage() {
     };
   }, [selectedVehicleId]);
 
-  const activeVehicle =
-    vehicles.find((v) => v.id === selectedVehicleId) || vehicles[0] || null;
+  const activeVehicle = useMemo(
+    () =>
+      vehicles.find((v) => v.id === selectedVehicleId) || vehicles[0] || null,
+    [vehicles, selectedVehicleId]
+  );
 
-  const filteredRecords = serviceLogs.filter((item) => {
-    const matchesCategory =
-      activeCategory === "All" || item.category === activeCategory;
-    const matchesTime =
-      selectedTimeRange === "All Time" ||
-      selectedTimeRange === "Last 6 Months" ||
-      item.date.includes(selectedTimeRange);
-    return matchesCategory && matchesTime;
-  });
+  const filteredRecords = useMemo(() => {
+    const normalizedQuery = debouncedSearchQuery.trim().toLowerCase();
+    return serviceLogs.filter((item) => {
+      const matchesCategory =
+        activeCategory === "All" || item.category === activeCategory;
+      const matchesTime =
+        selectedTimeRange === "All Time" ||
+        selectedTimeRange === "Last 6 Months" ||
+        item.date.includes(selectedTimeRange);
+      const matchesSearch =
+        !normalizedQuery ||
+        String(item.part || "")
+          .toLowerCase()
+          .includes(normalizedQuery) ||
+        String(item.workshop || "")
+          .toLowerCase()
+          .includes(normalizedQuery);
+      return matchesCategory && matchesTime && matchesSearch;
+    });
+  }, [serviceLogs, activeCategory, selectedTimeRange, debouncedSearchQuery]);
 
-  const summaryCards = buildServiceSummaries(filteredRecords, activeCategory);
+  const summaryCards = useMemo(
+    () => buildServiceSummaries(filteredRecords, activeCategory),
+    [filteredRecords, activeCategory]
+  );
 
-  const handleOpenCreateService = () => {
+  const handleOpenCreateService = useCallback(() => {
     if (!activeVehicle) {
       setErrorMessage("Please add a vehicle first before recording a service.");
       return;
     }
     setEditingService(null);
     setIsServiceModalOpen(true);
-  };
+  }, [activeVehicle]);
 
-  const handleOpenEditService = (logId) => {
-    const target = serviceLogs.find((item) => item.id === logId) || null;
-    setEditingService(target);
-    setIsServiceModalOpen(true);
-  };
+  const handleCloseServiceModal = useCallback(() => {
+    setIsServiceModalOpen(false);
+    setEditingService(null);
+  }, []);
 
-  const handleSaveService = async (servicePayload) => {
-    if (!activeVehicle) return;
+  const handleOpenEditService = useCallback(
+    (logId) => {
+      const target = serviceLogs.find((item) => item.id === logId) || null;
+      setEditingService(target);
+      setIsServiceModalOpen(true);
+    },
+    [serviceLogs]
+  );
 
-    if (editingService?.id) {
-      await serviceLogsApi.update(editingService.id, servicePayload);
-    } else {
-      await serviceLogsApi.create(activeVehicle.id, servicePayload);
-    }
+  const handleSaveService = useCallback(
+    async (servicePayload) => {
+      if (!activeVehicle) return;
 
-    await loadLogsForVehicle(activeVehicle.id);
-  };
+      if (editingService?.id) {
+        await serviceLogsApi.update(editingService.id, servicePayload);
+      } else {
+        await serviceLogsApi.create(activeVehicle.id, servicePayload);
+      }
 
-  const handleDeleteService = async (targetId) => {
-    const confirmed =
-      typeof window === "undefined" ||
-      window.confirm("Delete this service history?");
-    if (!confirmed) return;
+      await loadLogsForVehicle(activeVehicle.id);
+    },
+    [activeVehicle, editingService, loadLogsForVehicle]
+  );
 
-    try {
-      setErrorMessage("");
-      await serviceLogsApi.remove(targetId);
-      await loadLogsForVehicle(activeVehicle?.id);
-    } catch (err) {
-      setErrorMessage(err?.message || "Failed to delete service history.");
-    }
-  };
+  const handleDeleteService = useCallback(
+    async (targetId) => {
+      const confirmed =
+        typeof window === "undefined" ||
+        window.confirm("Delete this service history?");
+      if (!confirmed) return;
 
-  const handleAddVehicle = async (formData) => {
+      try {
+        setErrorMessage("");
+        await serviceLogsApi.remove(targetId);
+        await loadLogsForVehicle(activeVehicle?.id);
+      } catch (err) {
+        setErrorMessage(err?.message || "Failed to delete service history.");
+      }
+    },
+    [activeVehicle, loadLogsForVehicle]
+  );
+
+  const handleOpenVehicleModal = useCallback(() => {
+    setIsVehicleModalOpen(true);
+  }, []);
+
+  const handleCloseVehicleModal = useCallback(() => {
+    setIsVehicleModalOpen(false);
+  }, []);
+
+  const handleAddVehicle = useCallback(async (formData) => {
     const createdVehicle = await vehiclesApi.create(formData);
     setVehicles((prev) => [createdVehicle, ...prev]);
     setSelectedVehicleId(createdVehicle.id);
-  };
+  }, []);
+
+  const handlePrint = useCallback(() => {
+    if (typeof window !== "undefined") window.print();
+  }, []);
 
   return (
     <>
       <Header
-        title="Welcome to GarasiU"
         navLinks={navLinks}
-        activeHref="/service-log"
-        ctaLabel="+ Add New Vehicle"
-        onCtaClick={() => setIsVehicleModalOpen(true)}
-        profile={defaultProfile}
+        ctaLabel="+ Add Vehicle"
+        onCtaClick={handleOpenVehicleModal}
       />
 
       <main className="flex flex-1 flex-col gap-6 px-4 py-6 md:gap-8 md:px-14 md:py-8">
@@ -342,7 +393,7 @@ export default function ServiceLogPage() {
           timeRanges={["All Time", "2026", "2025", "Last 6 Months"]}
           selectedTimeRange={selectedTimeRange}
           onTimeRangeChange={setSelectedTimeRange}
-          onPrint={() => typeof window !== "undefined" && window.print()}
+          onPrint={handlePrint}
           onRecordServiceClick={handleOpenCreateService}
           activeVehicleServiceStatus={activeVehicle?.serviceStatus}
         />
@@ -375,6 +426,8 @@ export default function ServiceLogPage() {
               categories={SERVICE_CATEGORIES}
               activeCategory={activeCategory}
               onCategoryChange={setActiveCategory}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
               onEditRecord={handleOpenEditService}
               onDeleteRecord={handleDeleteService}
             />
@@ -387,10 +440,7 @@ export default function ServiceLogPage() {
         <RecordServiceModal
           key={editingService?.id || "new-service"}
           isOpen={isServiceModalOpen}
-          onClose={() => {
-            setIsServiceModalOpen(false);
-            setEditingService(null);
-          }}
+          onClose={handleCloseServiceModal}
           onSubmit={handleSaveService}
           vehicleName={activeVehicle?.name}
           initialData={editingService}
@@ -402,7 +452,7 @@ export default function ServiceLogPage() {
         <AddVehicleForm
           key="service-page-new-vehicle"
           isOpen={isVehicleModalOpen}
-          onClose={() => setIsVehicleModalOpen(false)}
+          onClose={handleCloseVehicleModal}
           onSubmit={handleAddVehicle}
         />
       )}
