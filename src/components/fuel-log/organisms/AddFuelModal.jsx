@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Icon from "@/components/shared/atoms/Icon";
+import { validateFuelForm } from "@/lib/utils";
 
 const FUEL_TYPES = [
   "Pertalite",
@@ -74,32 +75,20 @@ export default function AddFuelModal({
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
-    const odoNum = Number(formData.odometer);
-    const volNum = Number(formData.volume);
-    const priceNum = Number(formData.price);
+    const validation = validateFuelForm(formData);
 
-    if (
-      !formData.date ||
-      Number.isNaN(odoNum) ||
-      odoNum < 0 ||
-      !volNum ||
-      volNum <= 0 ||
-      !priceNum ||
-      priceNum < 1000
-    ) {
-      setErrorMessage(
-        "Please fill in all fields (Date, Odometer >= 0, Volume > 0, and Total Price >= Rp 1.000)!"
-      );
+    if (!validation.isValid) {
+      setErrorMessage(validation.error);
       return;
     }
 
     const payload = {
       ...(initialData || {}),
-      rawDate: formData.date,
-      odometer: odoNum,
+      rawDate: validation.data.date,
+      odometer: validation.data.odometer,
       fuelType: formData.fuelType,
-      volume: volNum,
-      price: priceNum,
+      volume: validation.data.volume,
+      price: validation.data.price,
       isFullTank: formData.status === "Full Tank",
       status: formData.status,
     };

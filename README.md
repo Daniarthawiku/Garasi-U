@@ -23,6 +23,7 @@
 12. [Pemetaan PRD ke Pekan Perkuliahan](#12-pemetaan-prd-ke-pekan-perkuliahan)
 13. [Keamanan & Batasan Saat Ini](#13-keamanan--batasan-saat-ini)
 14. [Dokumentasi Pendukung](#14-dokumentasi-pendukung)
+15. [Pengujian Unit & Kontrak Fungsi](#15-pengujian-unit--kontrak-fungsi)
 
 ---
 
@@ -395,6 +396,7 @@ npm run dev               # http://localhost:3000
 | root | `npm run dev` | Dev server Next.js |
 | root | `npm run build` / `npm start` | Build dan jalankan produksi |
 | root | `npm run lint` | ESLint frontend |
+| root | `npm test` | Unit test frontend (Jest) |
 | `backend/` | `npm run start:dev` | NestJS mode watch |
 | `backend/` | `npm run build` / `npm run start:prod` | Build dan jalankan produksi |
 | `backend/` | `npm test` | Unit test (Vitest) |
@@ -473,6 +475,26 @@ Rekaman inspeksi sebelum/sesudah redesign (tangkapan layar, ukuran, hasil lint) 
 - `docs/9-nest-dan-mvc/`: dokumentasi tugas NestJS dan MVC (langkah 1 - 5, pengujian REST client, koneksi ke frontend) berupa tangkapan layar.
 - `docs/10/`: ruang untuk dokumentasi pekan berikutnya.
 - `backend/README.md`: panduan bawaan NestJS (skrip dan referensi).
+
+---
+
+## 15. Pengujian Unit & Kontrak Fungsi
+
+Fungsi JavaScript murni diuji menggunakan **Jest** (`jest.config.js`) dengan pola **Arrange–Act–Assert (AAA)** pada `src/lib/__tests__/utils.test.js` untuk fungsi-fungsi di `src/lib/utils.js`.
+
+### 1. `validateFuelForm(formData)` — Validasi Input Form BBM
+- **Yang seharusnya terjadi:** Menerima objek `{ date, odometer, volume, price }`, memvalidasi tanggal tidak kosong, `odometer >= 0`, `volume > 0` (liter), dan `price >= 1000` (Rp), lalu mengembalikan `{ isValid: true, error: "", data: { date, odometer, volume, price } }`.
+- **Yang tidak seharusnya terjadi:** Tidak boleh *crash*/melempar error saat input `null`, `undefined`, atau bukan objek; tidak boleh meloloskan nilai kosong, `NaN`, odometer negatif, volume `<= 0`, atau harga `< Rp 1.000` (harus mengembalikan `{ isValid: false, error: "..." }`).
+
+### 2. `calculateFuelSummary(logs)` — Perhitungan Efisiensi & Biaya BBM
+- **Yang seharusnya terjadi:** Menerima array riwayat pengisian BBM dan mengembalikan `{ avgEfficiency, totalMileage, costPerKm, totalSpend, totalLiters, validEfficiencyCount }` dengan pembulatan yang konsisten (`avgEfficiency` dalam km/L dan `costPerKm` dalam Rp/km).
+- **Yang tidak seharusnya terjadi:** Tidak boleh *crash* saat `logs` kosong, `null`, `undefined`, atau bukan array; tidak boleh menghasilkan `NaN` atau `Infinity` (misalnya saat `totalMileage === 0` atau ada entri bernilai negatif/rusak), melainkan mengembalikan nilai default `0`.
+
+Menjalankan unit test frontend:
+
+```bash
+npm test
+```
 
 ---
 
