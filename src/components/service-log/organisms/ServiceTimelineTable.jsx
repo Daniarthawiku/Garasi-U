@@ -1,23 +1,57 @@
+"use client";
+
+import { memo, useMemo, useState } from "react";
 import Icon from "@/components/shared/atoms/Icon";
 import ServiceCategoryFilter from "../molecules/ServiceCategoryFilter";
 import ServiceTableRow from "../molecules/ServiceTableRow";
 
 /**
  * [Atomic Design: ORGANISM — Service Log]
- * ServiceTimelineTable — Migrasi dari section `Service Timeline` (header,
- * category filter tabs, tabel responsif `#serviceTableBody`, dan pagination footer)
- * pada `GarasiiU/serviceLog.html` & `GarasiiU/script.js`.
+ * ServiceTimelineTable — Tabel riwayat servis dengan pencarian ter-debounce,
+ * filter kategori, dan pagination client-side agar hemat DOM.
  */
-export default function ServiceTimelineTable({
+function ServiceTimelineTable({
   title = "Service Timeline",
   records = [],
   totalRecordsCount = 0,
   categories,
   activeCategory = "All",
   onCategoryChange,
+  searchQuery = "",
+  onSearchChange,
   onEditRecord,
   onDeleteRecord,
+  pageSize = 5,
 }) {
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const totalPages = Math.max(1, Math.ceil(records.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+
+  const paginatedRecords = useMemo(
+    () => records.slice(startIndex, startIndex + pageSize),
+    [records, startIndex, pageSize]
+  );
+
+  const pageNumbers = useMemo(
+    () => Array.from({ length: totalPages }, (_, idx) => idx + 1),
+    [totalPages]
+  );
+
+  const handleCategorySelect = (categoryId) => {
+    setCurrentPage(1);
+    if (onCategoryChange) onCategoryChange(categoryId);
+  };
+
+  const handleSearchInput = (e) => {
+    setCurrentPage(1);
+    if (onSearchChange) onSearchChange(e.target.value);
+  };
+
+  const showingFrom = records.length === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + pageSize, records.length);
+
   return (
     <section className="flex flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface-raised">
       <div className="flex flex-col gap-4 border-b border-line-subtle bg-surface-base p-6 lg:flex-row lg:items-center lg:justify-between">
@@ -27,10 +61,22 @@ export default function ServiceTimelineTable({
         </h3>
 
         <div className="flex flex-wrap items-center gap-3">
+          {onSearchChange && (
+            <div className="relative print:hidden">
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={handleSearchInput}
+                aria-label="Search service history by part or workshop"
+                placeholder="Search part or workshop..."
+                className="w-full min-w-[200px] rounded border border-line-subtle bg-canvas px-3 py-1.5 font-mono text-xs text-ink-primary placeholder:text-ink-muted focus:border-action focus:outline-none sm:w-56"
+              />
+            </div>
+          )}
           <ServiceCategoryFilter
             categories={categories}
             activeCategory={activeCategory}
-            onCategoryChange={onCategoryChange}
+            onCategoryChange={handleCategorySelect}
           />
         </div>
       </div>
@@ -49,17 +95,17 @@ export default function ServiceTimelineTable({
             </tr>
           </thead>
           <tbody className="font-mono text-[13px] text-ink-secondary">
-            {records.length === 0 ? (
+            {paginatedRecords.length === 0 ? (
               <tr>
                 <td
                   colSpan={7}
                   className="py-8 text-center font-mono text-xs text-ink-muted"
                 >
-                  No service records found in this category.
+                  No service records found matching your filter.
                 </td>
               </tr>
             ) : (
-              records.map((item) => (
+              paginatedRecords.map((item) => (
                 <ServiceTableRow
                   key={item.id}
                   id={item.id}
@@ -81,51 +127,62 @@ export default function ServiceTimelineTable({
 
       <div className="flex flex-col items-center gap-3 border-t border-line-subtle bg-surface-base px-6 py-4 font-mono text-xs text-ink-muted sm:flex-row sm:justify-between">
         <span>
-          Showing <b className="text-ink-primary">{records.length}</b> of{" "}
-          <b className="text-ink-primary">{totalRecordsCount}</b> verified
-          service entries
+          Showing{" "}
+          <b className="text-ink-primary">
+            {records.length === 0 ? 0 : `${showingFrom}–${showingTo}`}
+          </b>{" "}
+          of <b className="text-ink-primary">{records.length}</b>{" "}
+          {records.length !== totalRecordsCount
+            ? `filtered (${totalRecordsCount} total)`
+            : "verified service entries"}
         </span>
 
         <nav aria-label="Service log pages" className="print:hidden">
           <ul className="m-0 flex list-none items-center gap-1 p-0">
             <li>
-              <span
+              <button
+                type="button"
                 aria-label="Previous"
-                className="flex h-8 w-8 cursor-not-allowed items-center justify-center rounded border border-line-subtle bg-transparent text-ink-muted opacity-50"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+                className={`flex h-8 w-8 items-center justify-center rounded border border-line-subtle bg-transparent transition-colors ${
+                  safePage <= 1
+                    ? "cursor-not-allowed text-ink-muted opacity-50"
+                    : "cursor-pointer text-ink-secondary hover:bg-surface-overlay hover:text-ink-primary"
+                }`}
               >
                 <Icon name="chevron_left" size={18} />
-              </span>
-            </li>
-            <li>
-              <button
-                type="button"
-                aria-current="page"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-action bg-action font-mono text-[13px] font-bold text-canvas"
-              >
-                1
               </button>
             </li>
-            <li>
-              <button
-                type="button"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-line-subtle bg-transparent font-mono text-[13px] text-ink-secondary transition-colors hover:bg-surface-overlay hover:text-ink-primary"
-              >
-                2
-              </button>
-            </li>
-            <li>
-              <button
-                type="button"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-line-subtle bg-transparent font-mono text-[13px] text-ink-secondary transition-colors hover:bg-surface-overlay hover:text-ink-primary"
-              >
-                3
-              </button>
-            </li>
+            {pageNumbers.map((pageNum) => (
+              <li key={pageNum}>
+                <button
+                  type="button"
+                  aria-current={pageNum === safePage ? "page" : undefined}
+                  onClick={() => setCurrentPage(pageNum)}
+                  className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded border font-mono text-[13px] transition-colors ${
+                    pageNum === safePage
+                      ? "border-action bg-action font-bold text-canvas"
+                      : "border-line-subtle bg-transparent text-ink-secondary hover:bg-surface-overlay hover:text-ink-primary"
+                  }`}
+                >
+                  {pageNum}
+                </button>
+              </li>
+            ))}
             <li>
               <button
                 type="button"
                 aria-label="Next"
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded border border-line-subtle bg-transparent text-ink-secondary transition-colors hover:bg-surface-overlay hover:text-ink-primary"
+                disabled={safePage >= totalPages}
+                onClick={() =>
+                  setCurrentPage(Math.min(totalPages, safePage + 1))
+                }
+                className={`flex h-8 w-8 items-center justify-center rounded border border-line-subtle bg-transparent transition-colors ${
+                  safePage >= totalPages
+                    ? "cursor-not-allowed text-ink-muted opacity-50"
+                    : "cursor-pointer text-ink-secondary hover:bg-surface-overlay hover:text-ink-primary"
+                }`}
               >
                 <Icon name="chevron_right" size={18} />
               </button>
@@ -136,4 +193,6 @@ export default function ServiceTimelineTable({
     </section>
   );
 }
+
+export default memo(ServiceTimelineTable);
 

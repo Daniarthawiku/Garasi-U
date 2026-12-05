@@ -1,13 +1,15 @@
+"use client";
+
+import { memo, useMemo, useState } from "react";
 import Icon from "@/components/shared/atoms/Icon";
 import FuelLogRow from "../molecules/FuelLogRow";
 
 /**
  * [Atomic Design: ORGANISM — Fuel Log]
- * FuelLogTable — Migrasi dari `.bbm-table-section`, `.table-header`,
- * `.table-actions`, `.table-filters`, `.btn-export`, `.bbm-table`,
- * `.table-footer`, dan `.pagination` pada `GarasiiU/fuelLog.html` & `GarasiiU/styleB.css`.
+ * FuelLogTable — Tabel riwayat pengisian BBM dengan filter dan pagination client-side
+ * agar tidak merender seluruh baris data sekaligus.
  */
-export default function FuelLogTable({
+function FuelLogTable({
   title = "Fuel Log History",
   subtitle = "Back-to-back fuel-up logs that crunch your exact mileage",
   logs = [],
@@ -18,7 +20,32 @@ export default function FuelLogTable({
   onEditRecord,
   onDeleteRecord,
   optimalThreshold = 11.5,
+  pageSize = 5,
 }) {
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const totalPages = Math.max(1, Math.ceil(logs.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * pageSize;
+
+  const paginatedLogs = useMemo(
+    () => logs.slice(startIndex, startIndex + pageSize),
+    [logs, startIndex, pageSize]
+  );
+
+  const pageNumbers = useMemo(
+    () => Array.from({ length: totalPages }, (_, idx) => idx + 1),
+    [totalPages]
+  );
+
+  const handleFilterSelect = (nextFilter) => {
+    setCurrentPage(1);
+    if (onFilterChange) onFilterChange(nextFilter);
+  };
+
+  const showingFrom = logs.length === 0 ? 0 : startIndex + 1;
+  const showingTo = Math.min(startIndex + pageSize, logs.length);
+
   return (
     <section className="flex flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface-raised">
       <div className="flex flex-col gap-4 border-b border-line-subtle p-6 md:flex-row md:items-center md:justify-between">
@@ -35,7 +62,7 @@ export default function FuelLogTable({
           <div className="inline-flex rounded border border-line-subtle bg-surface-base p-0.5">
             <button
               type="button"
-              onClick={() => onFilterChange && onFilterChange("ALL")}
+              onClick={() => handleFilterSelect("ALL")}
               className={`cursor-pointer rounded px-3 py-1.5 font-mono text-xs transition-colors ${
                 activeFilter === "ALL"
                   ? "border border-line-subtle bg-action font-semibold text-surface-overlay"
@@ -46,7 +73,7 @@ export default function FuelLogTable({
             </button>
             <button
               type="button"
-              onClick={() => onFilterChange && onFilterChange("FULL_TANK")}
+              onClick={() => handleFilterSelect("FULL_TANK")}
               className={`cursor-pointer rounded px-3 py-1.5 font-mono text-xs transition-colors ${
                 activeFilter === "FULL_TANK"
                   ? "border border-line-subtle bg-action font-semibold text-surface-overlay"
@@ -84,7 +111,7 @@ export default function FuelLogTable({
             </tr>
           </thead>
           <tbody className="font-mono text-[13px]">
-            {logs.length === 0 ? (
+            {paginatedLogs.length === 0 ? (
               <tr>
                 <td
                   colSpan={9}
@@ -94,7 +121,7 @@ export default function FuelLogTable({
                 </td>
               </tr>
             ) : (
-              logs.map((log, index) => (
+              paginatedLogs.map((log, index) => (
                 <FuelLogRow
                   key={log.id}
                   id={log.id}
@@ -111,7 +138,7 @@ export default function FuelLogTable({
                     log.efficiency >= optimalThreshold
                   }
                   status={log.status}
-                  isLatest={index === 0}
+                  isLatest={safePage === 1 && index === 0}
                   onEdit={onEditRecord}
                   onDelete={onDeleteRecord}
                 />
@@ -122,30 +149,56 @@ export default function FuelLogTable({
       </div>
 
       <div className="flex flex-col gap-3 border-t border-line-subtle bg-surface-base px-6 py-4 font-mono text-xs text-ink-muted md:flex-row md:items-center md:justify-between">
-        <div className="flex w-full items-center justify-between gap-4">
+        <div className="flex w-full flex-wrap items-center justify-between gap-4">
           <span>
-            Showing <strong className="text-ink-primary">{logs.length}</strong>{" "}
-            from <strong className="text-ink-primary">{totalLogsCount}</strong>{" "}
-            history log
+            Showing{" "}
+            <strong className="text-ink-primary">
+              {logs.length === 0 ? 0 : `${showingFrom}–${showingTo}`}
+            </strong>{" "}
+            of <strong className="text-ink-primary">{logs.length}</strong>{" "}
+            {logs.length !== totalLogsCount
+              ? `filtered (${totalLogsCount} total)`
+              : "history log"}
           </span>
-          <div className="inline-flex gap-1">
+          <div className="inline-flex items-center gap-1">
             <button
               type="button"
-              disabled
-              className="cursor-not-allowed rounded border border-line-subtle bg-surface-overlay px-2.5 py-1 font-mono text-ink-muted opacity-50"
+              aria-label="Previous page"
+              disabled={safePage <= 1}
+              onClick={() => setCurrentPage(Math.max(1, safePage - 1))}
+              className={`rounded border border-line-subtle px-2.5 py-1 font-mono transition-colors ${
+                safePage <= 1
+                  ? "cursor-not-allowed bg-surface-overlay text-ink-muted opacity-50"
+                  : "cursor-pointer bg-transparent text-ink-secondary hover:bg-surface-overlay hover:text-ink-primary"
+              }`}
             >
               «
             </button>
+            {pageNumbers.map((pageNum) => (
+              <button
+                key={pageNum}
+                type="button"
+                aria-current={pageNum === safePage ? "page" : undefined}
+                onClick={() => setCurrentPage(pageNum)}
+                className={`cursor-pointer rounded border px-2.5 py-1 font-mono transition-colors ${
+                  pageNum === safePage
+                    ? "border-action bg-action font-bold text-canvas"
+                    : "border-line-subtle bg-transparent text-ink-secondary hover:bg-surface-overlay hover:text-ink-primary"
+                }`}
+              >
+                {pageNum}
+              </button>
+            ))}
             <button
               type="button"
-              className="cursor-pointer rounded border border-action bg-action px-2.5 py-1 font-mono font-bold text-canvas"
-            >
-              1
-            </button>
-            <button
-              type="button"
-              disabled
-              className="cursor-not-allowed rounded border border-line-subtle bg-surface-overlay px-2.5 py-1 font-mono text-ink-muted opacity-50"
+              aria-label="Next page"
+              disabled={safePage >= totalPages}
+              onClick={() => setCurrentPage(Math.min(totalPages, safePage + 1))}
+              className={`rounded border border-line-subtle px-2.5 py-1 font-mono transition-colors ${
+                safePage >= totalPages
+                  ? "cursor-not-allowed bg-surface-overlay text-ink-muted opacity-50"
+                  : "cursor-pointer bg-transparent text-ink-secondary hover:bg-surface-overlay hover:text-ink-primary"
+              }`}
             >
               »
             </button>
@@ -155,4 +208,6 @@ export default function FuelLogTable({
     </section>
   );
 }
+
+export default memo(FuelLogTable);
 
