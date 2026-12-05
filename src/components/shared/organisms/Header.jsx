@@ -148,7 +148,7 @@ export default function Header({
   navLinks = defaultNavLinks,
   activeHref,
   ctaLabel = "Add Vehicle",
-  mobileCtaLabel = "+ Vehicle",
+  mobileCtaLabel = "add Vehicle",
   onCtaClick,
 }) {
   const pathname = usePathname();
@@ -207,10 +207,11 @@ export default function Header({
           <Image
             src="/img/garasiu-wordmark.png"
             alt="GARASIU"
-            width={1024}
-            height={585}
+            width={140}
+            height={80}
+            sizes="(max-width: 640px) 112px, 56px"
             priority
-            className="h-16 w-auto object-contain transition-opacity duration-200 group-hover:opacity-85 sm:h-8"
+            className="h-16 w-auto object-contain transition-opacity duration-200 group-hover:opacity-85 sm:h-8 "
           />
         </div>
 
