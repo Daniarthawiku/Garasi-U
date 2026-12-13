@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
-const AUTH_PATHS = new Set(["/auth", "/login", "/signup"]);
+const AUTH_PATHS = new Set(["/auth", "/signup"]);
 const SESSION_COOKIE_NAME = "garasiu_session";
 
 function getSigningSecret() {

@@ -3,34 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/shared/atoms/Icon";
-import { aiApi, mapServiceCategoryToUi } from "@/lib/api";
-
-const MONTHS = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-
-export function formatDateDisplay(dateStr) {
-  if (!dateStr) return "";
-  const parts = dateStr.split("-");
-  if (parts.length === 3) {
-    const year = parts[0];
-    const monthIndex = parseInt(parts[1], 10) - 1;
-    const day = parts[2];
-    return `${day} ${MONTHS[monthIndex]} ${year}`;
-  }
-  return dateStr;
-}
+import { aiApi, formatIsoDateDisplay, mapServiceCategoryToUi } from "@/lib/api";
 
 const EMPTY_SERVICE_FORM = {
   date: "",
@@ -205,7 +178,7 @@ export default function RecordServiceModal({
     const servicePayload = {
       ...(initialData || {}),
       rawDate: date.trim(),
-      date: formatDateDisplay(date.trim()),
+      date: formatIsoDateDisplay(date.trim()),
       odo: Number(odo),
       category,
       status: initialData?.status || "Verified",

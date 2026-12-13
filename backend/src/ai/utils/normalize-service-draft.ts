@@ -21,17 +21,6 @@ export interface NormalizedServiceDraftResult {
   data: NormalizedServiceDraftData;
 }
 
-const DEFAULT_PART_NAME = 'Perawatan Umum';
-const DEFAULT_WORKSHOP = 'Bengkel Umum';
-const DEFAULT_COST = 0;
-const DEFAULT_ODOMETER = 0;
-const DEFAULT_INTERVAL_KM = 5000;
-const MAX_TEXT_LENGTH = 80;
-const MAX_COST = 500_000_000;
-const MAX_INT32 = 2_147_483_647;
-const MIN_INTERVAL_KM = 500;
-const MAX_INTERVAL_KM = 100_000;
-
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 const SUSPICIOUS_PATTERNS: readonly RegExp[] = [
@@ -57,151 +46,83 @@ const CATEGORY_ALIASES: Record<string, ServiceCategory> = {
   PERBAIKAN: ServiceCategory.UNSCHEDULED_REPAIR,
 };
 
-function getTodayIsoDate(): string {
-  return new Date().toISOString().split('T')[0];
+function cleanText(value: string): string {
+  // eslint-disable-next-line no-control-regex
+  return value.replace(/[\x00-\x1f\x7f]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-function stripControlChars(value: string): string {
-  let result = '';
-  for (let i = 0; i < value.length; i += 1) {
-    const code = value.charCodeAt(i);
-    result += code < 32 || code === 127 ? ' ' : value[i];
-  }
-  return result.replace(/\s+/g, ' ').trim();
-}
-
-function isSuspiciousText(value: string): boolean {
-  return SUSPICIOUS_PATTERNS.some((pattern) => pattern.test(value));
-}
-
-function sanitizeTextField(
+function sanitizeText(
   value: unknown,
   fallback: string,
-): { value: string; wasSuspicious: boolean; hadValidInput: boolean } {
+): { value: string; wasSuspicious: boolean; valid: boolean } {
   if (typeof value !== 'string') {
-    return { value: fallback, wasSuspicious: false, hadValidInput: false };
+    return { value: fallback, wasSuspicious: false, valid: false };
   }
-
-  const cleaned = stripControlChars(value);
+  const cleaned = cleanText(value);
   if (!cleaned) {
-    return { value: fallback, wasSuspicious: false, hadValidInput: false };
+    return { value: fallback, wasSuspicious: false, valid: false };
   }
-
-  if (isSuspiciousText(cleaned)) {
-    return { value: fallback, wasSuspicious: true, hadValidInput: false };
+  if (SUSPICIOUS_PATTERNS.some((p) => p.test(cleaned))) {
+    return { value: fallback, wasSuspicious: true, valid: false };
   }
-
   return {
-    value: cleaned.slice(0, MAX_TEXT_LENGTH).trim() || fallback,
+    value: cleaned.slice(0, 80).trim() || fallback,
     wasSuspicious: false,
-    hadValidInput: true,
+    valid: true,
   };
 }
 
-function parseFiniteNumber(value: unknown): number | null {
-  if (typeof value === 'number') {
-    return Number.isFinite(value) ? value : null;
-  }
+function normalizeNumber(
+  value: unknown,
+  min: number,
+  max: number,
+  fallback: number,
+  decimals = 0,
+): { value: number; valid: boolean } {
+  const num =
+    typeof value === 'number'
+      ? value
+      : typeof value === 'string' && value.trim()
+        ? Number(value.trim())
+        : Number.NaN;
 
-  if (typeof value === 'string') {
-    const trimmed = value.trim();
-    if (!trimmed) {
-      return null;
-    }
-    const parsed = Number(trimmed);
-    return Number.isFinite(parsed) ? parsed : null;
+  if (!Number.isFinite(num) || num < min || num > max) {
+    return { value: fallback, valid: false };
   }
-
-  return null;
+  const factor = 10 ** decimals;
+  return { value: Math.round(num * factor) / factor, valid: true };
 }
 
 function normalizeCategory(value: unknown): {
   value: ServiceCategory;
-  hadValidInput: boolean;
+  valid: boolean;
 } {
   if (typeof value === 'string') {
-    const normalizedKey = stripControlChars(value).toUpperCase();
-    const mapped = CATEGORY_ALIASES[normalizedKey];
-    if (mapped) {
-      return { value: mapped, hadValidInput: true };
-    }
+    const mapped = CATEGORY_ALIASES[cleanText(value).toUpperCase()];
+    if (mapped) return { value: mapped, valid: true };
   }
-
-  return {
-    value: ServiceCategory.ROUTINE_MAINTENANCE,
-    hadValidInput: false,
-  };
-}
-
-function normalizeCost(value: unknown): {
-  value: number;
-  hadValidInput: boolean;
-} {
-  const num = parseFiniteNumber(value);
-  if (num === null || num < 0 || num > MAX_COST) {
-    return { value: DEFAULT_COST, hadValidInput: false };
-  }
-
-  return {
-    value: Math.round(num * 100) / 100,
-    hadValidInput: true,
-  };
-}
-
-function normalizeOdometer(value: unknown): {
-  value: number;
-  hadValidInput: boolean;
-} {
-  const num = parseFiniteNumber(value);
-  if (num === null || num < 0 || num > MAX_INT32) {
-    return { value: DEFAULT_ODOMETER, hadValidInput: false };
-  }
-
-  return {
-    value: Math.round(num),
-    hadValidInput: true,
-  };
-}
-
-function normalizeIntervalKm(value: unknown): {
-  value: number;
-  hadValidInput: boolean;
-} {
-  const num = parseFiniteNumber(value);
-  if (num === null || num < MIN_INTERVAL_KM || num > MAX_INTERVAL_KM) {
-    return { value: DEFAULT_INTERVAL_KM, hadValidInput: false };
-  }
-
-  return {
-    value: Math.round(num),
-    hadValidInput: true,
-  };
+  return { value: ServiceCategory.ROUTINE_MAINTENANCE, valid: false };
 }
 
 function normalizeServiceDate(value: unknown): {
   value: string;
-  hadValidInput: boolean;
+  valid: boolean;
 } {
   if (typeof value === 'string') {
     const trimmed = value.trim();
     if (ISO_DATE_REGEX.test(trimmed)) {
-      const [yearStr, monthStr, dayStr] = trimmed.split('-');
-      const year = Number(yearStr);
-      const month = Number(monthStr);
-      const day = Number(dayStr);
+      const [year, month, day] = trimmed.split('-').map(Number);
       const date = new Date(Date.UTC(year, month - 1, day));
-
       if (
         date.getUTCFullYear() === year &&
         date.getUTCMonth() === month - 1 &&
         date.getUTCDate() === day
       ) {
-        return { value: trimmed, hadValidInput: true };
+        return { value: trimmed, valid: true };
       }
     }
   }
-
-  return { value: getTodayIsoDate(), hadValidInput: false };
+  return { value: new Date().toISOString().split('T')[0], valid: false };
 }
 
 export function normalizeServiceDraft(
@@ -216,11 +137,7 @@ export function normalizeServiceDraft(
   } else {
     try {
       const candidate: unknown = JSON.parse(rawContent);
-      if (
-        candidate !== null &&
-        typeof candidate === 'object' &&
-        !Array.isArray(candidate)
-      ) {
+      if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
         parsed = candidate as Record<string, unknown>;
       } else {
         parseFailed = true;
@@ -230,54 +147,48 @@ export function normalizeServiceDraft(
     }
   }
 
-  const partResult = sanitizeTextField(
-    parsed.partName ?? parsed.part,
-    DEFAULT_PART_NAME,
-  );
-  const categoryResult = normalizeCategory(parsed.category);
-  const workshopResult = sanitizeTextField(parsed.workshop, DEFAULT_WORKSHOP);
-  const costResult = normalizeCost(parsed.cost);
-  const odometerResult = normalizeOdometer(parsed.odometerAtService);
-  const intervalResult = normalizeIntervalKm(
+  const part = sanitizeText(parsed.partName ?? parsed.part, 'Perawatan Umum');
+  const category = normalizeCategory(parsed.category);
+  const workshop = sanitizeText(parsed.workshop, 'Bengkel Umum');
+  const cost = normalizeNumber(parsed.cost, 0, 500_000_000, 0, 2);
+  const odo = normalizeNumber(parsed.odometerAtService, 0, 2_147_483_647, 0);
+  const interval = normalizeNumber(
     parsed.recommendedIntervalKm ?? parsed.partIntervalKm,
+    500,
+    100_000,
+    5000,
   );
-  const dateResult = normalizeServiceDate(parsed.serviceDate);
+  const serviceDate = normalizeServiceDate(parsed.serviceDate);
 
-  const wasSuspicious =
-    partResult.wasSuspicious || workshopResult.wasSuspicious;
-  const hasAnyExtractedField =
-    partResult.hadValidInput ||
-    categoryResult.hadValidInput ||
-    workshopResult.hadValidInput ||
-    costResult.hadValidInput ||
-    odometerResult.hadValidInput ||
-    intervalResult.hadValidInput ||
-    dateResult.hadValidInput;
+  const hasAny =
+    part.valid ||
+    category.valid ||
+    workshop.valid ||
+    cost.valid ||
+    odo.valid ||
+    interval.valid ||
+    serviceDate.valid;
 
-  let warning: string | null = null;
-  if (parseFailed) {
-    warning =
-      'Respons AI tidak berformat JSON valid. Draft diisi dengan nilai default, silakan periksa kembali sebelum menyimpan.';
-  } else if (wasSuspicious) {
-    warning =
-      'Terdeteksi teks tidak valid pada respons AI dan telah disanitasi. Silakan periksa kembali draft sebelum menyimpan.';
-  } else if (!hasAnyExtractedField) {
-    warning =
-      'Input tidak terdeteksi sebagai catatan servis kendaraan. Draft diisi dengan nilai default, silakan lengkapi secara manual.';
-  }
+  const warning = parseFailed
+    ? 'Respons AI tidak berformat JSON valid. Draft diisi dengan nilai default, silakan periksa kembali sebelum menyimpan.'
+    : part.wasSuspicious || workshop.wasSuspicious
+      ? 'Terdeteksi teks tidak valid pada respons AI dan telah disanitasi. Silakan periksa kembali draft sebelum menyimpan.'
+      : !hasAny
+        ? 'Input tidak terdeteksi sebagai catatan servis kendaraan. Draft diisi dengan nilai default, silakan lengkapi secara manual.'
+        : null;
 
   return {
     isDraft: true,
     warning,
     data: {
       vehicleId: vehicleId ?? null,
-      partName: partResult.value,
-      category: categoryResult.value,
-      workshop: workshopResult.value,
-      cost: costResult.value,
-      odometerAtService: odometerResult.value,
-      recommendedIntervalKm: intervalResult.value,
-      serviceDate: dateResult.value,
+      partName: part.value,
+      category: category.value,
+      workshop: workshop.value,
+      cost: cost.value,
+      odometerAtService: odo.value,
+      recommendedIntervalKm: interval.value,
+      serviceDate: serviceDate.value,
       status: ServiceLogStatus.COMPLETED,
     },
   };

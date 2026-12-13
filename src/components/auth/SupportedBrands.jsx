@@ -27,67 +27,64 @@ const SLUG_MAP = {
 const GITHUB_LOGO_CDN =
   "https://raw.githubusercontent.com/filippofilip95/car-logos-dataset/master/logos/optimized";
 
+const API_URL =
+  "https://raw.githubusercontent.com/filippofilip95/car-logos-dataset/master/logos/data.json";
+
+const PREMIUM_BRANDS = new Set([
+  "Aston Martin",
+  "Audi",
+  "Bentley",
+  "BMW",
+  "Bugatti",
+  "Ferrari",
+  "Honda",
+  "Jaguar",
+  "Lamborghini",
+  "Maserati",
+  "McLaren",
+  "Mercedes-Benz",
+  "Mercedes",
+  "Porsche",
+  "Toyota",
+  "Lexus",
+  "Rolls-Royce",
+  "Rolls Royce",
+]);
+
+async function loadBrandsList() {
+  const response = await fetch(API_URL);
+  if (!response.ok) {
+    throw new Error("Failed to fetch data from the API server.");
+  }
+  const data = await response.json();
+  return data
+    .filter((car) => PREMIUM_BRANDS.has(car.name))
+    .map((car) => {
+      const normalizedKey = car.name.toLowerCase().trim();
+      const slug =
+        car.slug ||
+        SLUG_MAP[normalizedKey] ||
+        normalizedKey.replace(/\s+/g, "-");
+      return {
+        ...car,
+        logo:
+          car.image?.optimized ||
+          car.image?.thumb ||
+          `${GITHUB_LOGO_CDN}/${slug}.png`,
+      };
+    });
+}
+
 export default function SupportedBrands() {
   const [brands, setBrands] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isError, setIsError] = useState(false);
 
-  const API_URL =
-    "https://raw.githubusercontent.com/filippofilip95/car-logos-dataset/master/logos/data.json";
-
   const fetchBrands = async () => {
     setIsLoading(true);
     setIsError(false);
-
     try {
-      const response = await fetch(API_URL);
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch data from the API server.");
-      }
-
-      const data = await response.json();
-
-      const premiumBrands = [
-        "Aston Martin",
-        "Audi",
-        "Bentley",
-        "BMW",
-        "Bugatti",
-        "Ferrari",
-        "Honda",
-        "Jaguar",
-        "Lamborghini",
-        "Maserati",
-        "McLaren",
-        "Mercedes-Benz",
-        "Mercedes",
-        "Porsche",
-        "Toyota",
-        "Lexus",
-        "Rolls-Royce",
-        "Rolls Royce",
-      ];
-
-      const filteredData = data
-        .filter((car) => premiumBrands.includes(car.name))
-        .map((car) => {
-          const normalizedKey = car.name.toLowerCase().trim();
-          const slug =
-            car.slug ||
-            SLUG_MAP[normalizedKey] ||
-            normalizedKey.replace(/\s+/g, "-");
-
-          return {
-            ...car,
-            logo:
-              car.image?.optimized ||
-              car.image?.thumb ||
-              `${GITHUB_LOGO_CDN}/${slug}.png`,
-          };
-        });
-
-      setBrands(filteredData);
+      setBrands(await loadBrandsList());
     } catch (error) {
       console.error("Error fetching data:", error);
       setIsError(true);
@@ -97,7 +94,22 @@ export default function SupportedBrands() {
   };
 
   useEffect(() => {
-    fetchBrands();
+    let active = true;
+    loadBrandsList()
+      .then((list) => {
+        if (active) setBrands(list);
+      })
+      .catch((error) => {
+        if (!active) return;
+        console.error("Error fetching data:", error);
+        setIsError(true);
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (

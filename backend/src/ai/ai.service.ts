@@ -14,11 +14,11 @@ import {
 
 const GROQ_CHAT_COMPLETIONS_URL =
   'https://api.groq.com/openai/v1/chat/completions';
-const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
+const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
 const GROQ_TIMEOUT_MS = 15_000;
-const AI_UNAVAILABLE_MESSAGE = 'Layanan AI belum dikonfigurasi pada server.';
+const AI_UNAVAILABLE_MESSAGE = 'Layanan AI tidak tersedia saat ini.';
 const AI_REQUEST_FAILED_MESSAGE =
-  'Gagal menghubungi layanan AI. Periksa konfigurasi API atau coba beberapa saat lagi.';
+  'Gagal menghubungi layanan AI. Coba beberapa saat lagi.';
 
 interface GroqChatCompletionResponse {
   choices?: Array<{
@@ -37,34 +37,20 @@ export class AiService {
   async parseServiceLog(
     dto: ParseServiceDto,
   ): Promise<NormalizedServiceDraftResult> {
-    const apiKey = (
-      this.configService.get<string>('GROQ_API_KEY') ??
-      process.env.GROQ_API_KEY ??
-      ''
-    ).trim();
+    const apiKey = (this.configService.get<string>('GROQ_API_KEY') ?? '').trim();
 
     if (!apiKey) {
       throw new ServiceUnavailableException(AI_UNAVAILABLE_MESSAGE);
     }
 
     const model =
-      (
-        this.configService.get<string>('GROQ_MODEL') ??
-        process.env.GROQ_MODEL ??
-        ''
-      ).trim() || DEFAULT_GROQ_MODEL;
-
-    const apiUrl =
-      (
-        this.configService.get<string>('AI_API_URL') ??
-        process.env.AI_API_URL ??
-        ''
-      ).trim() || GROQ_CHAT_COMPLETIONS_URL;
+      (this.configService.get<string>('GROQ_MODEL') ?? '').trim() ||
+      DEFAULT_GROQ_MODEL;
 
     const systemPrompt = this.buildSystemPrompt();
 
     try {
-      const response = await fetch(apiUrl, {
+      const response = await fetch(GROQ_CHAT_COMPLETIONS_URL, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -73,6 +59,7 @@ export class AiService {
         body: JSON.stringify({
           model,
           temperature: 0.1,
+          max_tokens: 300,
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: systemPrompt },

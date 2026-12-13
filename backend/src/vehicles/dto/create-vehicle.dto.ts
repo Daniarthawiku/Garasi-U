@@ -11,10 +11,8 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { trimString } from '../../common/dto-transforms.js';
 import { VehicleType } from '../entities/vehicle.entity.js';
-
-const trimString = ({ value }: { value: unknown }): unknown =>
-  typeof value === 'string' ? value.trim() : value;
 
 export class CreateVehicleDto {
   @Transform(trimString)

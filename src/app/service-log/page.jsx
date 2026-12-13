@@ -134,28 +134,30 @@ export default function ServiceLogPage() {
   const [editingService, setEditingService] = useState(null);
   const [isVehicleModalOpen, setIsVehicleModalOpen] = useState(false);
 
+  const applyVehiclesList = useCallback((fetchedVehicles) => {
+    setVehicles(fetchedVehicles);
+    if (fetchedVehicles.length === 0) {
+      setSelectedVehicleId("");
+      setServiceLogs([]);
+      return;
+    }
+    const queryVehicleId =
+      typeof window !== "undefined"
+        ? new URLSearchParams(window.location.search).get("vehicleId")
+        : null;
+    const matched = fetchedVehicles.find((v) => v.id === queryVehicleId);
+    setSelectedVehicleId((prev) => {
+      if (matched) return matched.id;
+      if (prev && fetchedVehicles.some((v) => v.id === prev)) return prev;
+      return fetchedVehicles[0].id;
+    });
+  }, []);
+
   const loadVehicles = useCallback(async () => {
     try {
       setIsLoading(true);
       setErrorMessage("");
-      const fetchedVehicles = await vehiclesApi.getAll();
-      setVehicles(fetchedVehicles);
-
-      if (fetchedVehicles.length > 0) {
-        const queryVehicleId =
-          typeof window !== "undefined"
-            ? new URLSearchParams(window.location.search).get("vehicleId")
-            : null;
-        const matched = fetchedVehicles.find((v) => v.id === queryVehicleId);
-        setSelectedVehicleId((prev) => {
-          if (matched) return matched.id;
-          if (prev && fetchedVehicles.some((v) => v.id === prev)) return prev;
-          return fetchedVehicles[0].id;
-        });
-      } else {
-        setSelectedVehicleId("");
-        setServiceLogs([]);
-      }
+      applyVehiclesList(await vehiclesApi.getAll());
     } catch (err) {
       setErrorMessage(
         err?.message ||
@@ -164,7 +166,7 @@ export default function ServiceLogPage() {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [applyVehiclesList]);
 
   const loadLogsForVehicle = useCallback(async (vehicleId) => {
     if (!vehicleId) {
@@ -189,67 +191,47 @@ export default function ServiceLogPage() {
 
   useEffect(() => {
     let active = true;
-
-    async function fetchInitialVehicles() {
-      try {
-        const fetchedVehicles = await vehiclesApi.getAll();
+    vehiclesApi
+      .getAll()
+      .then((fetchedVehicles) => {
         if (!active) return;
-        setVehicles(fetchedVehicles);
+        applyVehiclesList(fetchedVehicles);
         setErrorMessage("");
-
-        if (fetchedVehicles.length > 0) {
-          const queryVehicleId =
-            typeof window !== "undefined"
-              ? new URLSearchParams(window.location.search).get("vehicleId")
-              : null;
-          const matched = fetchedVehicles.find((v) => v.id === queryVehicleId);
-          setSelectedVehicleId(matched ? matched.id : fetchedVehicles[0].id);
-        } else {
-          setSelectedVehicleId("");
-          setServiceLogs([]);
-        }
-      } catch (err) {
+      })
+      .catch((err) => {
         if (!active) return;
         setErrorMessage(
           err?.message ||
             "Failed to load vehicle data. Ensure the NestJS backend server is running."
         );
-      } finally {
-        if (active) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    fetchInitialVehicles();
+      })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
     return () => {
       active = false;
     };
-  }, []);
+  }, [applyVehiclesList]);
 
   useEffect(() => {
     if (!selectedVehicleId) return;
     let active = true;
-
-    async function fetchVehicleLogs() {
-      try {
-        const [updatedVehicle, logs] = await Promise.all([
-          vehiclesApi.getOne(selectedVehicleId),
-          serviceLogsApi.getAll(selectedVehicleId),
-        ]);
+    Promise.all([
+      vehiclesApi.getOne(selectedVehicleId),
+      serviceLogsApi.getAll(selectedVehicleId),
+    ])
+      .then(([updatedVehicle, logs]) => {
         if (!active) return;
         setVehicles((prev) =>
           prev.map((v) => (v.id === updatedVehicle.id ? updatedVehicle : v))
         );
         setServiceLogs(logs);
         setErrorMessage("");
-      } catch (err) {
+      })
+      .catch((err) => {
         if (!active) return;
         setErrorMessage(err?.message || "Failed to load service history.");
-      }
-    }
-
-    fetchVehicleLogs();
+      });
     return () => {
       active = false;
     };

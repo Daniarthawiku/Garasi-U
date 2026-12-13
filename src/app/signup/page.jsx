@@ -92,7 +92,7 @@ export default function SignupPage() {
           onSubmit={handleSubmit}
           footerPrompt="Already have a garage account?"
           footerLinkLabel="Sign In Here"
-          footerLinkHref="/login"
+          footerLinkHref="/auth"
           feedbackMessage={feedback}
           errorMessage={errorMessage}
           isSubmitting={isSubmitting}
