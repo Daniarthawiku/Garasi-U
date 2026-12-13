@@ -442,6 +442,7 @@ export default function ServiceLogPage() {
           isOpen={isServiceModalOpen}
           onClose={handleCloseServiceModal}
           onSubmit={handleSaveService}
+          vehicleId={activeVehicle?.id}
           vehicleName={activeVehicle?.name}
           initialData={editingService}
         />

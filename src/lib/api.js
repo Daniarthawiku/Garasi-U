@@ -232,6 +232,10 @@ export function toUpdateVehiclePayload(formData) {
   return payload;
 }
 
+export function mapServiceCategoryToUi(category) {
+  return SERVICE_CATEGORY_TO_UI[category] || "Routine Maintenance";
+}
+
 export function toServiceLogPayload(formData, vehicleId) {
   const payload = {
     serviceDate: formData.rawDate || formData.date,
@@ -242,6 +246,11 @@ export function toServiceLogPayload(formData, vehicleId) {
     workshop: String(formData.workshop || "").trim(),
     cost: Number(formData.cost) || 0,
   };
+
+  const intervalKm = Number(formData.partIntervalKm);
+  if (Number.isInteger(intervalKm) && intervalKm >= 100) {
+    payload.partIntervalKm = intervalKm;
+  }
 
   if (vehicleId) {
     payload.vehicleId = vehicleId;
@@ -275,18 +284,28 @@ function setStoredAccessToken(token) {
 }
 
 async function request(path, options = {}) {
+  const { redirectOnUnauthorized = true, ...fetchOptions } = options;
   const token = getStoredAccessToken();
   const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...authHeaders,
-      ...(options.headers || {}),
-    },
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...fetchOptions,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...authHeaders,
+        ...(fetchOptions.headers || {}),
+      },
+    });
+  } catch {
+    const networkError = new Error(
+      "Tidak dapat terhubung ke server backend. Pastikan server berjalan dan coba lagi."
+    );
+    networkError.status = 0;
+    throw networkError;
+  }
 
   const text = await response.text();
   let data = null;
@@ -299,17 +318,27 @@ async function request(path, options = {}) {
   }
 
   if (response.status === 401 && typeof window !== "undefined") {
-    setStoredAccessToken(null);
-    await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-    window.location.assign("/auth");
-    throw new Error("Session expired or unauthorized. Redirecting to login...");
+    if (redirectOnUnauthorized) {
+      setStoredAccessToken(null);
+      await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
+      window.location.assign("/auth");
+      throw new Error("Session expired or unauthorized. Redirecting to login...");
+    }
+
+    const authError = new Error(
+      "Sesi login Anda telah habis atau tidak terautentikasi (401). Silakan login kembali."
+    );
+    authError.status = 401;
+    throw authError;
   }
 
   if (!response.ok) {
     const message = Array.isArray(data?.message)
       ? data.message.join(", ")
       : data?.message || `Request failed with status ${response.status}`;
-    throw new Error(message);
+    const apiError = new Error(message);
+    apiError.status = response.status;
+    throw apiError;
   }
 
   return data;
@@ -471,6 +500,21 @@ export const fuelLogsApi = {
   async remove(id) {
     return request(`/fuel-logs/${id}`, {
       method: "DELETE",
+    });
+  },
+};
+
+export const aiApi = {
+  async parseService({ rawText, vehicleId }) {
+    const payload = { rawText };
+    if (vehicleId) {
+      payload.vehicleId = vehicleId;
+    }
+
+    return request("/ai/parse-service", {
+      method: "POST",
+      body: JSON.stringify(payload),
+      redirectOnUnauthorized: false,
     });
   },
 };
