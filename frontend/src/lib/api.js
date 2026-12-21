@@ -260,6 +260,7 @@ export function toServiceLogPayload(formData, vehicleId) {
 }
 
 const ACCESS_TOKEN_STORAGE_KEY = "garasiu_access_token";
+let pendingTokenSync = null;
 
 function getStoredAccessToken() {
   if (typeof window === "undefined") return null;
@@ -283,9 +284,30 @@ function setStoredAccessToken(token) {
   }
 }
 
+async function ensureAccessToken() {
+  const cached = getStoredAccessToken();
+  if (cached || typeof window === "undefined") return cached;
+
+  if (!pendingTokenSync) {
+    pendingTokenSync = fetch("/api/auth/me", { credentials: "include" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const token = data?.accessToken || null;
+        if (token) setStoredAccessToken(token);
+        return token;
+      })
+      .catch(() => null)
+      .finally(() => {
+        pendingTokenSync = null;
+      });
+  }
+
+  return pendingTokenSync;
+}
+
 async function request(path, options = {}) {
   const { redirectOnUnauthorized = true, ...fetchOptions } = options;
-  const token = getStoredAccessToken();
+  const token = await ensureAccessToken();
   const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
 
   let response;
