@@ -8,11 +8,11 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import { AuthGuard, type AuthenticatedRequest } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { SignupDto } from './dto/signup.dto.js';
+import { LoginRateLimitGuard } from './login-rate-limit.guard.js';
 
 @Controller('auth')
 export class AuthController {
@@ -20,8 +20,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ThrottlerGuard)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @UseGuards(LoginRateLimitGuard)
   login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
   }
