@@ -1,15 +1,24 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { RequestHandler } from 'express';
 import * as helmetModule from 'helmet';
+import type { HelmetOptions } from 'helmet';
 import { AppModule } from './app.module.js';
+
+type HelmetFn = (options?: Readonly<HelmetOptions>) => RequestHandler;
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   app.set('trust proxy', 1);
 
-  const helmet = helmetModule.default;
+  const helmet = (
+    typeof helmetModule.default === 'function'
+      ? helmetModule.default
+      : helmetModule
+  ) as unknown as HelmetFn;
+
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
