@@ -1,3 +1,4 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -7,8 +8,9 @@ import type { HelmetOptions } from 'helmet';
 import { AppModule } from './app.module.js';
 
 type HelmetFn = (options?: Readonly<HelmetOptions>) => RequestHandler;
+type ExpressHandler = (req: IncomingMessage, res: ServerResponse) => void;
 
-async function bootstrap() {
+async function createConfiguredApp(): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
   app.set('trust proxy', 1);
@@ -47,7 +49,45 @@ async function bootstrap() {
     }),
   );
 
+  return app;
+}
+
+let cachedHandlerPromise: Promise<ExpressHandler> | null = null;
+
+function getServerlessHandler(): Promise<ExpressHandler> {
+  if (!cachedHandlerPromise) {
+    cachedHandlerPromise = createConfiguredApp()
+      .then(async (app) => {
+        await app.init();
+        return app.getHttpAdapter().getInstance() as ExpressHandler;
+      })
+      .catch((error: unknown) => {
+        cachedHandlerPromise = null;
+        throw error;
+      });
+  }
+  return cachedHandlerPromise;
+}
+
+export default async function handler(
+  req: IncomingMessage,
+  res: ServerResponse,
+): Promise<void> {
+  const expressHandler = await getServerlessHandler();
+  await new Promise<void>((resolve, reject) => {
+    res.once('finish', resolve);
+    res.once('close', resolve);
+    res.once('error', reject);
+    expressHandler(req, res);
+  });
+}
+
+async function bootstrap(): Promise<void> {
+  const app = await createConfiguredApp();
   const port = process.env.PORT ?? 4000;
   await app.listen(port, '0.0.0.0');
 }
-await bootstrap();
+
+if (!process.env.VERCEL) {
+  void bootstrap();
+}

@@ -7,7 +7,9 @@ export class PrismaService
   implements OnModuleInit, OnModuleDestroy
 {
   async onModuleInit() {
-    await this.$connect();
+    if (!process.env.VERCEL) {
+      await this.$connect();
+    }
   }
 
   async onModuleDestroy() {
