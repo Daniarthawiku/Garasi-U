@@ -12,6 +12,9 @@ import {
 } from './entities/vehicle.entity.js';
 import { VehiclesService } from './vehicles.service.js';
 
+const USER_A = '11111111-1111-4111-8111-111111111111';
+const USER_B = '22222222-2222-4222-8222-222222222222';
+
 describe('VehiclesService', () => {
   let service: VehiclesService;
 
@@ -30,7 +33,7 @@ describe('VehiclesService', () => {
   });
 
   it('should create a vehicle with initial NOT_SYNC status and empty parts', async () => {
-    const vehicle = await service.create({
+    const vehicle = await service.create(USER_A, {
       brand: 'Toyota',
       model: 'GR Yaris',
       nickname: 'Pocket Rocket',
@@ -50,7 +53,7 @@ describe('VehiclesService', () => {
   });
 
   it('should reject duplicate license plates (case-insensitive)', async () => {
-    await service.create({
+    await service.create(USER_A, {
       brand: 'Toyota',
       model: 'GR Yaris',
       type: VehicleType.CAR,
@@ -59,7 +62,7 @@ describe('VehiclesService', () => {
     });
 
     await expect(
-      service.create({
+      service.create(USER_A, {
         brand: 'Honda',
         model: 'Civic',
         type: VehicleType.CAR,
@@ -69,34 +72,47 @@ describe('VehiclesService', () => {
     ).rejects.toThrow(ConflictException);
   });
 
-  it('should support findAll, findOne, update, and remove', async () => {
-    const created = await service.create({
+  it('should support findAll, findOne, update, and remove scoped per user', async () => {
+    const created = await service.create(USER_A, {
       brand: 'Ducati',
       model: 'Panigale V4R',
       type: VehicleType.MOTORCYCLE,
       initialOdometer: 15000,
     });
 
-    expect(await service.findAll()).toHaveLength(1);
-    expect((await service.findOne(created.id)).model).toBe('Panigale V4R');
+    expect(await service.findAll(USER_A)).toHaveLength(1);
+    expect(await service.findAll(USER_B)).toHaveLength(0);
+    await expect(service.findOne(created.id, USER_B)).rejects.toThrow(
+      NotFoundException,
+    );
+    await expect(
+      service.update(created.id, USER_B, { nickname: 'Stolen' }),
+    ).rejects.toThrow(NotFoundException);
+    await expect(service.remove(created.id, USER_B)).rejects.toThrow(
+      NotFoundException,
+    );
 
-    const updated = await service.update(created.id, {
+    expect((await service.findOne(created.id, USER_A)).model).toBe(
+      'Panigale V4R',
+    );
+
+    const updated = await service.update(created.id, USER_A, {
       nickname: 'Red Rocket',
       currentOdometer: 18450,
     });
     expect(updated.nickname).toBe('Red Rocket');
     expect(updated.currentOdometer).toBe(18450);
 
-    const removed = await service.remove(created.id);
+    const removed = await service.remove(created.id, USER_A);
     expect(removed).toEqual({ deleted: true, id: created.id });
-    expect(await service.findAll()).toHaveLength(0);
-    await expect(service.findOne(created.id)).rejects.toThrow(
+    expect(await service.findAll(USER_A)).toHaveLength(0);
+    await expect(service.findOne(created.id, USER_A)).rejects.toThrow(
       NotFoundException,
     );
   });
 
   it('should throw BadRequestException when updating currentOdometer below initialOdometer', async () => {
-    const vehicle = await service.create({
+    const vehicle = await service.create(USER_A, {
       brand: 'Toyota',
       model: 'Yaris',
       type: VehicleType.CAR,
@@ -104,7 +120,7 @@ describe('VehiclesService', () => {
     });
 
     await expect(
-      service.update(vehicle.id, { currentOdometer: 45000 }),
+      service.update(vehicle.id, USER_A, { currentOdometer: 45000 }),
     ).rejects.toThrow(BadRequestException);
   });
 });

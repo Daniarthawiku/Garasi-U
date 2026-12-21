@@ -33,7 +33,10 @@ type PrismaVehicleWithParts = PrismaVehicle & {
 export class VehiclesService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createVehicleDto: CreateVehicleDto): Promise<Vehicle> {
+  async create(
+    userId: string,
+    createVehicleDto: CreateVehicleDto,
+  ): Promise<Vehicle> {
     const normalizedPlate = createVehicleDto.plate?.trim() || null;
 
     if (normalizedPlate) {
@@ -54,6 +57,7 @@ export class VehiclesService {
 
     const created = await this.prisma.vehicle.create({
       data: {
+        userId,
         brand: createVehicleDto.brand.trim(),
         model: createVehicleDto.model.trim(),
         nickname: createVehicleDto.nickname?.trim() || null,
@@ -73,17 +77,18 @@ export class VehiclesService {
     return this.toVehicleEntity(created);
   }
 
-  async findAll(): Promise<Vehicle[]> {
+  async findAll(userId: string): Promise<Vehicle[]> {
     const vehicles = await this.prisma.vehicle.findMany({
+      where: { userId },
       include: { parts: true },
       orderBy: { createdAt: 'asc' },
     });
     return vehicles.map((v) => this.toVehicleEntity(v));
   }
 
-  async findOne(id: string): Promise<Vehicle> {
-    const vehicle = await this.prisma.vehicle.findUnique({
-      where: { id },
+  async findOne(id: string, userId: string): Promise<Vehicle> {
+    const vehicle = await this.prisma.vehicle.findFirst({
+      where: { id, userId },
       include: { parts: true },
     });
     if (!vehicle) {
@@ -94,9 +99,10 @@ export class VehiclesService {
 
   async update(
     id: string,
+    userId: string,
     updateVehicleDto: UpdateVehicleDto,
   ): Promise<Vehicle> {
-    const existing = await this.findOne(id);
+    const existing = await this.findOne(id, userId);
 
     let normalizedPlate = existing.plate;
     if (updateVehicleDto.plate !== undefined) {
@@ -174,8 +180,11 @@ export class VehiclesService {
     return this.toVehicleEntity(updated);
   }
 
-  async remove(id: string): Promise<{ deleted: boolean; id: string }> {
-    await this.findOne(id);
+  async remove(
+    id: string,
+    userId: string,
+  ): Promise<{ deleted: boolean; id: string }> {
+    await this.findOne(id, userId);
     await this.prisma.vehicle.delete({
       where: { id },
     });
@@ -190,9 +199,10 @@ export class VehiclesService {
    */
   async syncFromServiceLog(
     vehicleId: string,
+    userId: string,
     input: SyncVehicleFromServiceInput,
   ): Promise<VehiclePart> {
-    const vehicle = await this.findOne(vehicleId);
+    const vehicle = await this.findOne(vehicleId, userId);
 
     const nextCurrentOdometer = Math.max(
       vehicle.currentOdometer,

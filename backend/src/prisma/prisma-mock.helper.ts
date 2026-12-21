@@ -75,20 +75,30 @@ export function createInMemoryPrismaMock() {
         where,
       }: {
         where?: {
-          id?: { not?: string };
+          id?: string | { not?: string };
+          userId?: string;
           plate?: { equals: string; mode?: string };
         };
       }) => {
-        return (
-          vehicles.find((v) => {
-            if (where?.id?.not && v.id === where.id.not) return false;
-            if (where?.plate?.equals) {
-              if (!v.plate) return false;
-              return v.plate.toLowerCase() === where.plate.equals.toLowerCase();
-            }
-            return true;
-          }) ?? null
-        );
+        const found = vehicles.find((v) => {
+          if (typeof where?.id === 'string' && v.id !== where.id) return false;
+          if (
+            typeof where?.id === 'object' &&
+            where.id?.not &&
+            v.id === where.id.not
+          ) {
+            return false;
+          }
+          if (where?.userId !== undefined && v.userId !== where.userId) {
+            return false;
+          }
+          if (where?.plate?.equals) {
+            if (!v.plate) return false;
+            return v.plate.toLowerCase() === where.plate.equals.toLowerCase();
+          }
+          return true;
+        });
+        return found ? attachParts(found) : null;
       },
       create: async ({ data }: { data: Partial<PrismaVehicle> }) => {
         const now = new Date();
@@ -113,8 +123,16 @@ export function createInMemoryPrismaMock() {
         vehicles.push(created);
         return attachParts(created);
       },
-      findMany: async () => {
-        return vehicles.map((v) => attachParts(v));
+      findMany: async ({
+        where,
+      }: {
+        where?: { userId?: string };
+      } = {}) => {
+        return vehicles
+          .filter((v) =>
+            where?.userId !== undefined ? v.userId === where.userId : true,
+          )
+          .map((v) => attachParts(v));
       },
       findUnique: async ({ where }: { where: { id: string } }) => {
         const found = vehicles.find((v) => v.id === where.id);
@@ -231,10 +249,18 @@ export function createInMemoryPrismaMock() {
       findMany: async ({
         where,
       }: {
-        where?: { vehicleId?: string; category?: string };
+        where?: {
+          vehicleId?: string;
+          category?: string;
+          vehicle?: { userId?: string };
+        };
       } = {}) => {
         return serviceLogs
           .filter((log) => {
+            if (where?.vehicle?.userId !== undefined) {
+              const owner = vehicles.find((v) => v.id === log.vehicleId);
+              if (owner?.userId !== where.vehicle.userId) return false;
+            }
             if (where?.vehicleId && log.vehicleId !== where.vehicleId) {
               return false;
             }
@@ -246,6 +272,22 @@ export function createInMemoryPrismaMock() {
           .toSorted(
             (a, b) => b.serviceDate.getTime() - a.serviceDate.getTime(),
           );
+      },
+      findFirst: async ({
+        where,
+      }: {
+        where?: { id?: string; vehicle?: { userId?: string } };
+      }) => {
+        return (
+          serviceLogs.find((log) => {
+            if (where?.id && log.id !== where.id) return false;
+            if (where?.vehicle?.userId !== undefined) {
+              const owner = vehicles.find((v) => v.id === log.vehicleId);
+              if (owner?.userId !== where.vehicle.userId) return false;
+            }
+            return true;
+          }) ?? null
+        );
       },
       findUnique: async ({ where }: { where: { id: string } }) => {
         return serviceLogs.find((log) => log.id === where.id) ?? null;
@@ -284,10 +326,20 @@ export function createInMemoryPrismaMock() {
       findFirst: async ({
         where,
       }: {
-        where?: { vehicleId?: string; isFullTank?: boolean };
+        where?: {
+          id?: number;
+          vehicleId?: string;
+          isFullTank?: boolean;
+          vehicle?: { userId?: string };
+        };
       } = {}) => {
         const matches = fuelLogs
           .filter((log) => {
+            if (where?.id !== undefined && log.id !== where.id) return false;
+            if (where?.vehicle?.userId !== undefined) {
+              const owner = vehicles.find((v) => v.id === log.vehicleId);
+              if (owner?.userId !== where.vehicle.userId) return false;
+            }
             if (where?.vehicleId && log.vehicleId !== where.vehicleId) {
               return false;
             }
@@ -323,12 +375,16 @@ export function createInMemoryPrismaMock() {
       findMany: async ({
         where,
       }: {
-        where?: { vehicleId?: string };
+        where?: { vehicleId?: string; vehicle?: { userId?: string } };
       } = {}) => {
         return fuelLogs
-          .filter((log) =>
-            where?.vehicleId ? log.vehicleId === where.vehicleId : true,
-          )
+          .filter((log) => {
+            if (where?.vehicle?.userId !== undefined) {
+              const owner = vehicles.find((v) => v.id === log.vehicleId);
+              if (owner?.userId !== where.vehicle.userId) return false;
+            }
+            return where?.vehicleId ? log.vehicleId === where.vehicleId : true;
+          })
           .toSorted((a, b) => b.id - a.id);
       },
       findUnique: async ({ where }: { where: { id: number } }) => {

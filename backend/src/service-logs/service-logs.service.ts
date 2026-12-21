@@ -21,10 +21,14 @@ export class ServiceLogsService {
     private readonly vehiclesService: VehiclesService,
   ) {}
 
-  async create(createServiceLogDto: CreateServiceLogDto): Promise<ServiceLog> {
+  async create(
+    userId: string,
+    createServiceLogDto: CreateServiceLogDto,
+  ): Promise<ServiceLog> {
     // Pastikan kendaraan yang dituju ada dan memenuhi aturan domain GarasiU
     const vehicle = await this.vehiclesService.findOne(
       createServiceLogDto.vehicleId,
+      userId,
     );
 
     if (!vehicle.isActive) {
@@ -42,6 +46,7 @@ export class ServiceLogsService {
     const parsedDate = new Date(createServiceLogDto.serviceDate);
     const syncedPart = await this.vehiclesService.syncFromServiceLog(
       createServiceLogDto.vehicleId,
+      userId,
       {
         partName: createServiceLogDto.part,
         odometerAtService: createServiceLogDto.odometerAtService,
@@ -70,15 +75,17 @@ export class ServiceLogsService {
   }
 
   async findAll(
+    userId: string,
     vehicleId?: string,
     category?: ServiceCategory,
   ): Promise<ServiceLog[]> {
     if (vehicleId) {
-      await this.vehiclesService.findOne(vehicleId);
+      await this.vehiclesService.findOne(vehicleId, userId);
     }
 
     const logs = await this.prisma.serviceLog.findMany({
       where: {
+        vehicle: { userId },
         ...(vehicleId && { vehicleId }),
         ...(category && { category }),
       },
@@ -88,9 +95,9 @@ export class ServiceLogsService {
     return logs.map((log) => this.toServiceLogEntity(log));
   }
 
-  async findOne(id: string): Promise<ServiceLog> {
-    const log = await this.prisma.serviceLog.findUnique({
-      where: { id },
+  async findOne(id: string, userId: string): Promise<ServiceLog> {
+    const log = await this.prisma.serviceLog.findFirst({
+      where: { id, vehicle: { userId } },
     });
     if (!log) {
       throw new NotFoundException(`Service log with ID "${id}" not found`);
@@ -100,12 +107,16 @@ export class ServiceLogsService {
 
   async update(
     id: string,
+    userId: string,
     updateServiceLogDto: UpdateServiceLogDto,
   ): Promise<ServiceLog> {
-    const existing = await this.findOne(id);
+    const existing = await this.findOne(id, userId);
 
     const targetVehicleId = updateServiceLogDto.vehicleId ?? existing.vehicleId;
-    const targetVehicle = await this.vehiclesService.findOne(targetVehicleId);
+    const targetVehicle = await this.vehiclesService.findOne(
+      targetVehicleId,
+      userId,
+    );
 
     if (
       updateServiceLogDto.vehicleId &&
@@ -136,6 +147,7 @@ export class ServiceLogsService {
 
     const syncedPart = await this.vehiclesService.syncFromServiceLog(
       targetVehicleId,
+      userId,
       {
         partName: nextPart,
         odometerAtService: nextOdometer,
@@ -176,8 +188,11 @@ export class ServiceLogsService {
     return this.toServiceLogEntity(updated);
   }
 
-  async remove(id: string): Promise<{ deleted: boolean; id: string }> {
-    await this.findOne(id);
+  async remove(
+    id: string,
+    userId: string,
+  ): Promise<{ deleted: boolean; id: string }> {
+    await this.findOne(id, userId);
     await this.prisma.serviceLog.delete({
       where: { id },
     });

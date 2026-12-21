@@ -184,7 +184,7 @@ export default function DashboardPage() {
     } catch (err) {
       setErrorMessage(
         err?.message ||
-          "Failed to connect to the NestJS backend. Please ensure the backend server is running on port 4000."
+          "Failed to connect to the backend server. Please try again in a moment."
       );
     } finally {
       setIsLoading(false);
@@ -221,7 +221,7 @@ export default function DashboardPage() {
         if (!active) return;
         setErrorMessage(
           err?.message ||
-            "Failed to connect to the NestJS backend. Please ensure the backend server is running on port 4000."
+            "Failed to connect to the backend server. Please try again in a moment."
         );
       } finally {
         if (active) {

@@ -44,7 +44,7 @@ export async function POST(request) {
     return NextResponse.json(
       {
         message:
-          "Failed to connect to authentication server. Ensure backend is running on port 4000.",
+          "Failed to connect to authentication server. Please try again in a moment.",
       },
       { status: 502 }
     );

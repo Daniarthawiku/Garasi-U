@@ -1,9 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { vi } from 'vitest';
-import { AuthGuard } from '../auth/auth.guard.js';
+import { AuthGuard, type AuthenticatedRequest } from '../auth/auth.guard.js';
 import { ServiceCategory } from './entities/service-log.entity.js';
 import { ServiceLogsController } from './service-logs.controller.js';
 import { ServiceLogsService } from './service-logs.service.js';
+
+const mockReq = {
+  user: { sub: 'user-1', email: 'a@example.com', name: 'A' },
+} as AuthenticatedRequest;
 
 describe('ServiceLogsController', () => {
   let controller: ServiceLogsController;
@@ -46,17 +50,22 @@ describe('ServiceLogsController', () => {
     };
     mockServiceLogsService.create.mockReturnValue({ id: 'uuid-log', ...dto });
 
-    const result = controller.create(dto);
-    expect(mockServiceLogsService.create).toHaveBeenCalledWith(dto);
+    const result = controller.create(mockReq, dto);
+    expect(mockServiceLogsService.create).toHaveBeenCalledWith('user-1', dto);
     expect(result.id).toBe('uuid-log');
   });
 
   it('should call serviceLogsService.findAll on GET /service-logs', () => {
     mockServiceLogsService.findAll.mockReturnValue([]);
     expect(
-      controller.findAll('uuid-vehicle', ServiceCategory.ROUTINE_MAINTENANCE),
+      controller.findAll(
+        mockReq,
+        'uuid-vehicle',
+        ServiceCategory.ROUTINE_MAINTENANCE,
+      ),
     ).toEqual([]);
     expect(mockServiceLogsService.findAll).toHaveBeenCalledWith(
+      'user-1',
       'uuid-vehicle',
       ServiceCategory.ROUTINE_MAINTENANCE,
     );
@@ -64,18 +73,25 @@ describe('ServiceLogsController', () => {
 
   it('should call serviceLogsService.findOne on GET /service-logs/:id', () => {
     mockServiceLogsService.findOne.mockReturnValue({ id: 'uuid-log' });
-    expect(controller.findOne('uuid-log')).toEqual({ id: 'uuid-log' });
-    expect(mockServiceLogsService.findOne).toHaveBeenCalledWith('uuid-log');
+    expect(controller.findOne(mockReq, 'uuid-log')).toEqual({ id: 'uuid-log' });
+    expect(mockServiceLogsService.findOne).toHaveBeenCalledWith(
+      'uuid-log',
+      'user-1',
+    );
   });
 
   it('should call serviceLogsService.update on PATCH /service-logs/:id', () => {
     const dto = { cost: 750000 };
     mockServiceLogsService.update.mockReturnValue({ id: 'uuid-log', ...dto });
-    expect(controller.update('uuid-log', dto)).toEqual({
+    expect(controller.update(mockReq, 'uuid-log', dto)).toEqual({
       id: 'uuid-log',
       ...dto,
     });
-    expect(mockServiceLogsService.update).toHaveBeenCalledWith('uuid-log', dto);
+    expect(mockServiceLogsService.update).toHaveBeenCalledWith(
+      'uuid-log',
+      'user-1',
+      dto,
+    );
   });
 
   it('should call serviceLogsService.remove on DELETE /service-logs/:id', () => {
@@ -83,11 +99,14 @@ describe('ServiceLogsController', () => {
       deleted: true,
       id: 'uuid-log',
     });
-    expect(controller.remove('uuid-log')).toEqual({
+    expect(controller.remove(mockReq, 'uuid-log')).toEqual({
       deleted: true,
       id: 'uuid-log',
     });
-    expect(mockServiceLogsService.remove).toHaveBeenCalledWith('uuid-log');
+    expect(mockServiceLogsService.remove).toHaveBeenCalledWith(
+      'uuid-log',
+      'user-1',
+    );
   });
 });
 

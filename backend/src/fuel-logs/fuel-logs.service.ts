@@ -17,9 +17,13 @@ export class FuelLogsService {
     private readonly vehiclesService: VehiclesService,
   ) {}
 
-  async create(createFuelLogDto: CreateFuelLogDto): Promise<FuelLog> {
+  async create(
+    userId: string,
+    createFuelLogDto: CreateFuelLogDto,
+  ): Promise<FuelLog> {
     const vehicle = await this.vehiclesService.findOne(
       createFuelLogDto.vehicleId,
+      userId,
     );
 
     if (!vehicle.isActive) {
@@ -64,7 +68,7 @@ export class FuelLogsService {
     }
 
     // Sinkronisasi odometer kendaraan dan hitung ulang wear komponen jika ada
-    await this.vehiclesService.update(vehicle.id, {
+    await this.vehiclesService.update(vehicle.id, userId, {
       currentOdometer: createFuelLogDto.odometerAtRefuel,
     });
 
@@ -85,13 +89,14 @@ export class FuelLogsService {
     return this.toFuelLogEntity(created);
   }
 
-  async findAll(vehicleId?: string): Promise<FuelLog[]> {
+  async findAll(userId: string, vehicleId?: string): Promise<FuelLog[]> {
     if (vehicleId) {
-      await this.vehiclesService.findOne(vehicleId);
+      await this.vehiclesService.findOne(vehicleId, userId);
     }
 
     const logs = await this.prisma.fuelLog.findMany({
       where: {
+        vehicle: { userId },
         ...(vehicleId && { vehicleId }),
       },
       orderBy: { id: 'desc' },
@@ -100,9 +105,9 @@ export class FuelLogsService {
     return logs.map((log) => this.toFuelLogEntity(log));
   }
 
-  async findOne(id: number): Promise<FuelLog> {
-    const log = await this.prisma.fuelLog.findUnique({
-      where: { id },
+  async findOne(id: number, userId: string): Promise<FuelLog> {
+    const log = await this.prisma.fuelLog.findFirst({
+      where: { id, vehicle: { userId } },
     });
     if (!log) {
       throw new NotFoundException(
@@ -114,11 +119,12 @@ export class FuelLogsService {
 
   async update(
     id: number,
+    userId: string,
     updateFuelLogDto: UpdateFuelLogDto,
   ): Promise<FuelLog> {
-    const existing = await this.findOne(id);
+    const existing = await this.findOne(id, userId);
     const targetVehicleId = updateFuelLogDto.vehicleId ?? existing.vehicleId;
-    const vehicle = await this.vehiclesService.findOne(targetVehicleId);
+    const vehicle = await this.vehiclesService.findOne(targetVehicleId, userId);
 
     const nextLiters = updateFuelLogDto.liters ?? existing.liters;
     if (
@@ -143,7 +149,7 @@ export class FuelLogsService {
       updateFuelLogDto.odometerAtRefuel !== undefined &&
       updateFuelLogDto.odometerAtRefuel > vehicle.currentOdometer
     ) {
-      await this.vehiclesService.update(vehicle.id, {
+      await this.vehiclesService.update(vehicle.id, userId, {
         currentOdometer: updateFuelLogDto.odometerAtRefuel,
       });
     }
@@ -180,8 +186,9 @@ export class FuelLogsService {
 
   async remove(
     id: number,
+    userId: string,
   ): Promise<{ deleted: boolean; id: number; message: string }> {
-    await this.findOne(id);
+    await this.findOne(id, userId);
     await this.prisma.fuelLog.delete({
       where: { id },
     });

@@ -13,6 +13,9 @@ import {
 } from './entities/service-log.entity.js';
 import { ServiceLogsService } from './service-logs.service.js';
 
+const USER_A = '11111111-1111-4111-8111-111111111111';
+const USER_B = '22222222-2222-4222-8222-222222222222';
+
 describe('ServiceLogsService', () => {
   let serviceLogsService: ServiceLogsService;
   let vehiclesService: VehiclesService;
@@ -34,7 +37,7 @@ describe('ServiceLogsService', () => {
   });
 
   it('should create a service log and populate vehicle parts & status from NOT_SYNC to HEALTHY', async () => {
-    const vehicle = await vehiclesService.create({
+    const vehicle = await vehiclesService.create(USER_A, {
       brand: 'Toyota',
       model: 'Yaris',
       type: VehicleType.CAR,
@@ -44,7 +47,7 @@ describe('ServiceLogsService', () => {
     expect(vehicle.serviceStatus).toBe(VehicleServiceStatus.NOT_SYNC);
     expect(vehicle.parts).toHaveLength(0);
 
-    const log = await serviceLogsService.create({
+    const log = await serviceLogsService.create(USER_A, {
       vehicleId: vehicle.id,
       serviceDate: '2026-11-15',
       odometerAtService: 142500,
@@ -59,7 +62,7 @@ describe('ServiceLogsService', () => {
     expect(log.status).toBe(ServiceLogStatus.VERIFIED);
     expect(log.vehiclePartId).toBeDefined();
 
-    const updatedVehicle = await vehiclesService.findOne(vehicle.id);
+    const updatedVehicle = await vehiclesService.findOne(vehicle.id, USER_A);
     expect(updatedVehicle.currentOdometer).toBe(142500);
     expect(updatedVehicle.serviceStatus).toBe(VehicleServiceStatus.HEALTHY);
     expect(updatedVehicle.parts).toHaveLength(1);
@@ -69,7 +72,7 @@ describe('ServiceLogsService', () => {
 
   it('should throw NotFoundException when vehicleId does not exist', async () => {
     await expect(
-      serviceLogsService.create({
+      serviceLogsService.create(USER_A, {
         vehicleId: '00000000-0000-4000-8000-000000000000',
         serviceDate: '2026-11-15',
         odometerAtService: 10000,
@@ -81,15 +84,15 @@ describe('ServiceLogsService', () => {
     ).rejects.toThrow(NotFoundException);
   });
 
-  it('should support findAll, findOne, update, and remove', async () => {
-    const vehicle = await vehiclesService.create({
+  it('should support findAll, findOne, update, and remove scoped per user', async () => {
+    const vehicle = await vehiclesService.create(USER_A, {
       brand: 'Honda',
       model: 'CBR250RR',
       type: VehicleType.MOTORCYCLE,
       initialOdometer: 5000,
     });
 
-    const created = await serviceLogsService.create({
+    const created = await serviceLogsService.create(USER_A, {
       vehicleId: vehicle.id,
       serviceDate: '2026-11-10',
       odometerAtService: 6000,
@@ -99,25 +102,32 @@ describe('ServiceLogsService', () => {
       cost: 850000,
     });
 
-    expect(await serviceLogsService.findAll(vehicle.id)).toHaveLength(1);
-    expect((await serviceLogsService.findOne(created.id)).workshop).toBe(
+    expect(await serviceLogsService.findAll(USER_A, vehicle.id)).toHaveLength(
+      1,
+    );
+    expect(await serviceLogsService.findAll(USER_B)).toHaveLength(0);
+    await expect(serviceLogsService.findOne(created.id, USER_B)).rejects.toThrow(
+      NotFoundException,
+    );
+
+    expect((await serviceLogsService.findOne(created.id, USER_A)).workshop).toBe(
       'One3 Motoshop',
     );
 
-    const updated = await serviceLogsService.update(created.id, {
+    const updated = await serviceLogsService.update(created.id, USER_A, {
       cost: 900000,
       isWarrantyClaim: true,
     });
     expect(updated.cost).toBe(900000);
     expect(updated.isWarrantyClaim).toBe(true);
 
-    const removed = await serviceLogsService.remove(created.id);
+    const removed = await serviceLogsService.remove(created.id, USER_A);
     expect(removed).toEqual({ deleted: true, id: created.id });
-    expect(await serviceLogsService.findAll()).toHaveLength(0);
+    expect(await serviceLogsService.findAll(USER_A)).toHaveLength(0);
   });
 
   it('should throw BadRequestException when odometerAtService is below initialOdometer or vehicle is inactive', async () => {
-    const activeVehicle = await vehiclesService.create({
+    const activeVehicle = await vehiclesService.create(USER_A, {
       brand: 'Toyota',
       model: 'GR86',
       type: VehicleType.CAR,
@@ -125,7 +135,7 @@ describe('ServiceLogsService', () => {
     });
 
     await expect(
-      serviceLogsService.create({
+      serviceLogsService.create(USER_A, {
         vehicleId: activeVehicle.id,
         serviceDate: '2026-11-15',
         odometerAtService: 15000,
@@ -136,7 +146,7 @@ describe('ServiceLogsService', () => {
       }),
     ).rejects.toThrow(BadRequestException);
 
-    const inactiveVehicle = await vehiclesService.create({
+    const inactiveVehicle = await vehiclesService.create(USER_A, {
       brand: 'Honda',
       model: 'Brio',
       type: VehicleType.CAR,
@@ -145,7 +155,7 @@ describe('ServiceLogsService', () => {
     });
 
     await expect(
-      serviceLogsService.create({
+      serviceLogsService.create(USER_A, {
         vehicleId: inactiveVehicle.id,
         serviceDate: '2026-11-15',
         odometerAtService: 12000,
