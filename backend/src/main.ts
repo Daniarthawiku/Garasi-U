@@ -15,14 +15,16 @@ async function bootstrap() {
     }),
   );
 
-  const frontendOrigins = process.env.FRONTEND_URL
-    ? process.env.FRONTEND_URL.split(',')
-        .map((origin) => origin.trim().replace(/\/+$/, ''))
-        .filter(Boolean)
-    : ['http://localhost:3000', 'http://127.0.0.1:3000'];
+  const rawCorsOrigin = process.env.CORS_ORIGIN ?? process.env.FRONTEND_URL;
+  const corsOrigin = rawCorsOrigin
+    ?.split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
 
   app.enableCors({
-    origin: frontendOrigins,
+    origin: corsOrigin?.length
+      ? corsOrigin
+      : ['http://localhost:3000', 'http://127.0.0.1:3000'],
     credentials: true,
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
@@ -35,6 +37,7 @@ async function bootstrap() {
     }),
   );
 
-  await app.listen(process.env.PORT ?? 4000, '0.0.0.0');
+  const port = process.env.PORT ?? 4000;
+  await app.listen(port, '0.0.0.0');
 }
 await bootstrap();
