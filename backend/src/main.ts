@@ -1,7 +1,7 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import helmet from 'helmet';
+import * as helmetModule from 'helmet';
 import { AppModule } from './app.module.js';
 
 async function bootstrap() {
@@ -9,6 +9,7 @@ async function bootstrap() {
 
   app.set('trust proxy', 1);
 
+  const helmet = helmetModule.default;
   app.use(
     helmet({
       crossOriginResourcePolicy: { policy: 'cross-origin' },
