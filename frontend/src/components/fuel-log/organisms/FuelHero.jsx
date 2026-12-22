@@ -12,7 +12,7 @@ export default function FuelHero({
   vehicles = [],
   selectedVehicleId,
   onVehicleChange,
-  actionLabel = "+ Update Fuel",
+  actionLabel = "Update Fuel",
   onAddFuelClick,
   activeVehicleServiceStatus,
 }) {

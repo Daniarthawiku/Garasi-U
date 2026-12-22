@@ -78,7 +78,7 @@ export default function SignupPage() {
       <main className="flex flex-1 items-center justify-center px-6 py-10">
         <AuthCard
           badgeText="Register New Garage Passport"
-          gatewayText="Otomotive holic"
+          gatewayText="AUTOMOTIVE ENTHUSIAST"
           title="Create Your Garage"
           subtitle="Initialize digital service passport, telemetry tracking, and fuel analytics for your vehicles."
           fields={SIGNUP_FIELDS}

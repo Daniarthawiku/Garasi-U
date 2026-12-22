@@ -23,8 +23,8 @@ const SERVICE_STATUS_STYLE = {
  * memetakan (`.map()`) field input dan preview status kendaraan terdaftar.
  */
 export default function AuthCard({
-  badgeText = "Welcome Back to Garasiu",
-  gatewayText = "GATEWAY // V2.4",
+  badgeText = "Welcome Back to GarasiU",
+  gatewayText = "AUTOMOTIVE ENTHUSIAST",
   title = "Enter your Garage",
   subtitle = "Access scheduled service history, fuel consumption analytics, and parts wear monitoring.",
   fields = [],

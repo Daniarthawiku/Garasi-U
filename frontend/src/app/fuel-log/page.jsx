@@ -59,7 +59,7 @@ function buildFuelMetrics(logs = [], claimEfficiency = 11.5) {
         iconVariant: "optimal",
         value: "Rp 0",
         valueVariant: "primary",
-        subtitle: "0 Times fill-in this month",
+        subtitle: "0 fill-ups this month",
         badge: {
           text: "0 liters filled in total",
           icon: "water_drop",
@@ -133,7 +133,7 @@ function buildFuelMetrics(logs = [], claimEfficiency = 11.5) {
       iconVariant: "optimal",
       value: `Rp ${numberID.format(monthSpend)}`,
       valueVariant: "primary",
-      subtitle: `${activeMonthLogs.length} Times fill-in this period`,
+      subtitle: `${activeMonthLogs.length} fill-ups this period`,
       badge: {
         text: `${monthLiters.toFixed(1)} liters filled in total`,
         icon: "water_drop",
@@ -181,7 +181,7 @@ export default function FuelLogPage() {
     } catch (err) {
       setErrorMessage(
         err?.message ||
-          "Failed to load vehicle data. Ensure the NestJS backend server is running."
+          "Unable to load fuel records. Please refresh and try again."
       );
     } finally {
       setIsLoading(false);
@@ -234,7 +234,7 @@ export default function FuelLogPage() {
         if (!active) return;
         setErrorMessage(
           err?.message ||
-            "Failed to load vehicle data. Ensure the NestJS backend server is running."
+            "Unable to load fuel records. Please refresh and try again."
         );
       } finally {
         if (active) {
@@ -396,7 +396,7 @@ export default function FuelLogPage() {
     <>
       <Header
         navLinks={navLinks}
-        ctaLabel="+ Add Vehicle"
+        ctaLabel="Add Vehicle"
         onCtaClick={handleOpenVehicleModal}
       />
 
@@ -421,18 +421,18 @@ export default function FuelLogPage() {
           vehicles={vehicles}
           selectedVehicleId={activeVehicle?.id || ""}
           onVehicleChange={setSelectedVehicleId}
-          actionLabel="+ Update Fuel"
+          actionLabel="Update Fuel"
           onAddFuelClick={handleOpenCreateFuel}
           activeVehicleServiceStatus={activeVehicle?.serviceStatus}
         />
 
         {isLoading ? (
           <div className="rounded-xl border border-line-subtle bg-surface-raised/40 py-16 text-center font-mono text-xs text-ink-muted">
-            Loading data from the NestJS backend...
+            Loading fuel analytics...
           </div>
         ) : !activeVehicle ? (
           <div className="rounded-xl border border-dashed border-line-subtle bg-surface-raised/40 py-16 text-center font-mono text-xs text-ink-muted">
-            No vehicles in the garage yet. Click &quot;+ Add New Vehicle&quot;
+            No vehicles in the garage yet. Click &quot;Add Vehicle&quot;
             first to start recording fuel logs.
           </div>
         ) : (

@@ -323,7 +323,7 @@ async function request(path, options = {}) {
     });
   } catch {
     const networkError = new Error(
-      "Tidak dapat terhubung ke server backend. Pastikan server berjalan dan coba lagi."
+      "Unable to connect to the GarasiU service. Please check your internet connection and try again."
     );
     networkError.status = 0;
     throw networkError;
@@ -348,7 +348,7 @@ async function request(path, options = {}) {
     }
 
     const authError = new Error(
-      "Sesi login Anda telah habis atau tidak terautentikasi (401). Silakan login kembali."
+      "Your driving session has ended. Please start Ignition again."
     );
     authError.status = 401;
     throw authError;
@@ -357,7 +357,7 @@ async function request(path, options = {}) {
   if (!response.ok) {
     const message = Array.isArray(data?.message)
       ? data.message.join(", ")
-      : data?.message || `Request failed with status ${response.status}`;
+      : data?.message || `Something went wrong. Please try again. ${response.status}`;
     const apiError = new Error(message);
     apiError.status = response.status;
     throw apiError;

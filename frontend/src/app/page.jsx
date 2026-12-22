@@ -184,7 +184,7 @@ export default function DashboardPage() {
     } catch (err) {
       setErrorMessage(
         err?.message ||
-          "Failed to connect to the backend server. Please try again in a moment."
+          "Unable to open your garage right now. Please try again in a moment."
       );
     } finally {
       setIsLoading(false);
@@ -221,7 +221,7 @@ export default function DashboardPage() {
         if (!active) return;
         setErrorMessage(
           err?.message ||
-            "Failed to connect to the backend server. Please try again in a moment."
+            "Unable to open your garage right now. Please try again in a moment."
         );
       } finally {
         if (active) {
@@ -342,7 +342,7 @@ export default function DashboardPage() {
     <>
       <Header
         navLinks={navLinks}
-        ctaLabel="+ Add Vehicle"
+        ctaLabel="Add Vehicle"
         onCtaClick={handleOpenCreateModal}
       />
 
@@ -403,7 +403,7 @@ export default function DashboardPage() {
         {/* Conditional Rendering */}
         {isLoading ? (
           <div className="mx-4 my-10 rounded-xl border border-line-subtle bg-surface-raised/40 py-16 text-center font-mono text-xs text-ink-muted md:mx-14">
-            Loading vehicle data from the backend...
+            Loading your garage...
           </div>
         ) : vehicles.length === 0 ? (
           <div className="mx-4 my-10 rounded-xl border border-dashed border-line-subtle bg-surface-raised/40 py-16 text-center text-gray-500 md:mx-14">
@@ -416,7 +416,7 @@ export default function DashboardPage() {
               No vehicle data available yet.
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              Click &quot;+ Add New Vehicle&quot; to register your first vehicle.
+              Click &quot;Add Vehicle&quot; to register your first vehicle.
             </p>
           </div>
         ) : (

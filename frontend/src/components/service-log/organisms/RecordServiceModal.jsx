@@ -157,7 +157,7 @@ export default function RecordServiceModal({
       Number(cost) <= 0
     ) {
       setErrorMessage(
-        "Alert: Please fill in all input fields (Date, Odometer, Category, Component, Workshop, and Cost > 0) correctly!"
+        "Please fill in all input fields (Date, Odometer, Category, Component, Workshop, and Cost > 0) correctly!"
       );
       return;
     }
@@ -170,7 +170,7 @@ export default function RecordServiceModal({
       (!Number.isInteger(parsedInterval) || parsedInterval < 100)
     ) {
       setErrorMessage(
-        "Alert: Recommended Service Interval must be a whole number of at least 100 km."
+        "Recommended Service Interval must be a whole number of at least 100 km."
       );
       return;
     }
@@ -471,7 +471,7 @@ export default function RecordServiceModal({
                 htmlFor="inputCost"
                 className="mb-1.5 font-mono text-xs text-ink-secondary uppercase"
               >
-                Prices (Rp)
+                Cost (Rp)
               </label>
               <input
                 type="number"

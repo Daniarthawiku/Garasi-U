@@ -92,7 +92,7 @@ export default function ServiceHero({
           className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded border-0 bg-action px-3 py-2 font-heading text-sm font-semibold text-canvas transition-all hover:opacity-90 active:scale-95 sm:w-auto"
         >
           <Icon name="add_circle" size={20} />
-          <span>+ Record Service</span>
+          <span>Record Service</span>
         </button>
       </div>
     </section>

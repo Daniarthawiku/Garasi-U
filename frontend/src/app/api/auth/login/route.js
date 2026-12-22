@@ -44,7 +44,7 @@ export async function POST(request) {
     return NextResponse.json(
       {
         message:
-          "Failed to connect to authentication server. Please try again in a moment.",
+          "Unable to access the garage right now. Please try again in a moment.",
       },
       { status: 502 }
     );

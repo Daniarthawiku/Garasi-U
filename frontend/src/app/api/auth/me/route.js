@@ -31,7 +31,7 @@ export async function GET() {
     );
   } catch {
     return NextResponse.json(
-      { message: "Auth server unreachable" },
+      { message: "Unable to verify your driving session. Please try again." },
       { status: 502 }
     );
   }

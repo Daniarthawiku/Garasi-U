@@ -6,7 +6,7 @@ import Link from "next/link";
  * pada `GarasiiU/index.html` & `GarasiiU/style.css`.
  */
 export default function AuthCardFooter({
-  promptText = "Didnt had an account?",
+  promptText = "Don't have an account?",
   linkLabel = "Create New",
   linkHref = "/signup",
   onLinkClick,

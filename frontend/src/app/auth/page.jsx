@@ -75,8 +75,8 @@ export default function AuthPage() {
     <div className="flex min-h-[100dvh] w-full flex-col justify-between">
       <main className="flex flex-1 items-center justify-center px-6 py-10">
         <AuthCard
-          badgeText="Welcome Back to Garasiu"
-          gatewayText="Otomotive holic"
+          badgeText="Welcome Back to GarasiU"
+          gatewayText="AUTOMOTIVE ENTHUSIAST"
           title="Enter your Garage"
           subtitle="Access scheduled service history, fuel consumption analytics, and parts wear monitoring."
           fields={LOGIN_FIELDS}
@@ -88,7 +88,7 @@ export default function AuthPage() {
           submitLabel="Get In"
           submitIcon="login"
           onSubmit={handleSubmit}
-          footerPrompt="Didnt had an account?"
+          footerPrompt="Don't have an account?"
           footerLinkLabel="Create New"
           footerLinkHref="/signup"
           feedbackMessage={feedback}

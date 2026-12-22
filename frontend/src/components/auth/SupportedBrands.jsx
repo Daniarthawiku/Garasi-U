@@ -140,7 +140,7 @@ export default function SupportedBrands() {
         <div className="mx-auto flex max-w-md items-center justify-center gap-4 px-6 py-1.5 text-xs">
           <span className="flex items-center gap-1.5 font-mono text-status-danger">
             <Icon name="error" size={15} />
-            Failed to load manufacturer brand telemetry
+            Unable to load supported brands
           </span>
           <button
             type="button"

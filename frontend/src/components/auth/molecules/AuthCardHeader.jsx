@@ -4,8 +4,8 @@
  * pada `GarasiiU/index.html` & `GarasiiU/style.css`.
  */
 export default function AuthCardHeader({
-  badgeText = "Welcome Back to Garasiu",
-  gatewayText = "APEXLOG // AUTH",
+  badgeText = "Welcome Back to GarasiU",
+  gatewayText = "AUTOMOTIVE ENTHUSIAST",
   showDot = true,
 }) {
   return (

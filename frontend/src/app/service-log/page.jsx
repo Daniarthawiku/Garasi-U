@@ -161,7 +161,7 @@ export default function ServiceLogPage() {
     } catch (err) {
       setErrorMessage(
         err?.message ||
-          "Failed to load vehicle data. Ensure the NestJS backend server is running."
+          "Unable to load vehicle specifications. Please refresh and try again."
       );
     } finally {
       setIsLoading(false);
@@ -202,7 +202,7 @@ export default function ServiceLogPage() {
         if (!active) return;
         setErrorMessage(
           err?.message ||
-            "Failed to load vehicle data. Ensure the NestJS backend server is running."
+            "Unable to load vehicle specifications. Please refresh and try again."
         );
       })
       .finally(() => {
@@ -347,7 +347,7 @@ export default function ServiceLogPage() {
     <>
       <Header
         navLinks={navLinks}
-        ctaLabel="+ Add Vehicle"
+        ctaLabel="Add Vehicle"
         onCtaClick={handleOpenVehicleModal}
       />
 
@@ -382,11 +382,11 @@ export default function ServiceLogPage() {
 
         {isLoading ? (
           <div className="rounded-xl border border-line-subtle bg-surface-raised/40 py-16 text-center font-mono text-xs text-ink-muted">
-            Loading data from the NestJS backend...
+            Loading service history...
           </div>
         ) : !activeVehicle ? (
           <div className="rounded-xl border border-dashed border-line-subtle bg-surface-raised/40 py-16 text-center font-mono text-xs text-ink-muted">
-            No vehicles in the garage yet. Click &quot;+ Add New Vehicle&quot; first to start recording service history.
+            No vehicles in the garage yet. Click &quot;Add Vehicle&quot; first to start recording service history.
           </div>
         ) : (
           <>

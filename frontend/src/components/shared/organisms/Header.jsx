@@ -197,7 +197,7 @@ export default function Header({
       >
         <div className="mb-2.5 flex items-center justify-between px-1">
           <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[#64748B] uppercase">
-            Telemetry Routes
+            Navigation
           </span>
           <span className="font-mono text-[10px] text-[#38BDF8]">
             {currentPath}
