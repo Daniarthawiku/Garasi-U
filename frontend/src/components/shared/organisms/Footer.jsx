@@ -4,7 +4,7 @@
  */
 export default function Footer({
   brand = "GARASIU",
-  copyright = "© 2026 GARASIU ApexLog Automotive Telemetry & Service Passport Systems.",
+  copyright = "Built for the garage. Ready for the road",
 }) {
   return (
     <footer className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-line-subtle bg-surface-base px-4 py-6 text-center text-ink-muted md:flex-row md:px-14 md:text-left print:hidden">

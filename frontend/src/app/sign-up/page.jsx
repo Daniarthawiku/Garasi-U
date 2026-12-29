@@ -66,7 +66,7 @@ export default function SignupPage() {
       setIsSubmitting(true);
       await authApi.signup(formValues);
       setFeedback("Garage account created! Redirecting to GarasiU Dashboard...");
-      window.location.assign("/");
+      window.location.assign("/dashboard");
     } catch (err) {
       setErrorMessage(err?.message || "Failed to register garage account");
     } finally {

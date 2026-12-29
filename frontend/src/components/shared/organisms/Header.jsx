@@ -199,9 +199,6 @@ export default function Header({
           <span className="font-mono text-[10px] font-semibold tracking-[0.14em] text-[#64748B] uppercase">
             Navigation
           </span>
-          <span className="font-mono text-[10px] text-[#38BDF8]">
-            {currentPath}
-          </span>
         </div>
 
         <nav

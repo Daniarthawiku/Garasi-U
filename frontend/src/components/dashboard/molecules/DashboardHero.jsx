@@ -7,13 +7,13 @@ function buildStatusBrief({ vehicleCount, totalOdometer, overdueCount, isLoading
   if (vehicleCount === 0) {
     return "Garage standby: add your first vehicle to unlock live fuel and service telemetry.";
   }
-  const unitLabel = vehicleCount === 1 ? "vehicle" : "vehicles";
+  const unitLabel = vehicleCount === 1 ? "machine" : "rides";
   const formattedOdo = numberID.format(totalOdometer);
   if (overdueCount > 0) {
     const itemLabel = overdueCount === 1 ? "component" : "components";
     return `Tracking ${vehicleCount} ${unitLabel} (${formattedOdo} km total) with ${overdueCount} overdue ${itemLabel}.`;
   }
-  return `Tracking ${vehicleCount} ${unitLabel} across ${formattedOdo} km combined odometer; all systems nominal.`;
+  return `${vehicleCount} ${unitLabel} on the grid, ${formattedOdo} driven, clocked without missing a beat`;
 }
 
 /**

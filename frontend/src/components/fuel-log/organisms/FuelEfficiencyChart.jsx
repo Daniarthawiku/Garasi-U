@@ -49,11 +49,6 @@ export default function FuelEfficiencyChart({
             <h2 className="font-heading text-xl font-bold text-ink-primary">
               {title}
             </h2>
-            {badgeText && (
-              <span className="rounded border border-action/20 bg-action/10 px-3 py-1 font-mono text-xs text-action">
-                {badgeText}
-              </span>
-            )}
           </div>
           <p className="font-body text-xs text-ink-muted">{subtitle}</p>
         </div>

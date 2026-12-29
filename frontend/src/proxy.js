@@ -60,7 +60,7 @@ export function proxy(request) {
 
   if (!isAuthenticated && !isAuthRoute) {
     const authUrl = new URL("/sign-in", request.url);
-    if (pathname !== "/") {
+    if (pathname !== "/" && pathname !== "/dashboard") {
       authUrl.searchParams.set("next", `${pathname}${search}`);
     }
     const response = NextResponse.redirect(authUrl);
@@ -70,8 +70,8 @@ export function proxy(request) {
     return response;
   }
 
-  if (isAuthenticated && isAuthRoute) {
-    return NextResponse.redirect(new URL("/", request.url));
+  if (isAuthenticated && (isAuthRoute || pathname === "/")) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   return NextResponse.next();

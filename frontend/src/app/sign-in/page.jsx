@@ -28,12 +28,12 @@ const LOGIN_FIELDS = [
 ];
 
 function getSafeNextPath() {
-  if (typeof window === "undefined") return "/";
+  if (typeof window === "undefined") return "/dashboard";
   const next = new URLSearchParams(window.location.search).get("next");
   if (next && next.startsWith("/") && !next.startsWith("//")) {
     return next;
   }
-  return "/";
+  return "/dashboard";
 }
 
 export default function AuthPage() {

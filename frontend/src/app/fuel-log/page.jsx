@@ -417,7 +417,7 @@ export default function FuelLogPage() {
         {/* 1. Hero Section */}
         <FuelHero
           title="Fuel Analytics"
-          description="Spot-on fuel tracking by full-to-full stats and quick odo check-ins"
+          description="Fill 'er up like Flo's V8 Cafe, minus the guesswork on every tank"
           vehicles={vehicles}
           selectedVehicleId={activeVehicle?.id || ""}
           onVehicleChange={setSelectedVehicleId}

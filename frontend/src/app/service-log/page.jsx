@@ -10,6 +10,7 @@ import Footer from "@/components/shared/organisms/Footer";
 import { navLinks } from "@/data/garageData";
 import { serviceLogsApi, vehiclesApi } from "@/lib/api";
 import { useDebouncedValue } from "@/lib/useDebouncedValue";
+import NeonGridBeams from "@/components/shared/atoms/NeonGridBeams";
 
 const RecordServiceModal = dynamic(
   () => import("@/components/service-log/organisms/RecordServiceModal"),
@@ -161,7 +162,7 @@ export default function ServiceLogPage() {
     } catch (err) {
       setErrorMessage(
         err?.message ||
-          "Unable to load vehicle specifications. Please refresh and try again."
+        "Unable to load vehicle specifications. Please refresh and try again."
       );
     } finally {
       setIsLoading(false);
@@ -202,7 +203,7 @@ export default function ServiceLogPage() {
         if (!active) return;
         setErrorMessage(
           err?.message ||
-            "Unable to load vehicle specifications. Please refresh and try again."
+          "Unable to load vehicle specifications. Please refresh and try again."
         );
       })
       .finally(() => {
@@ -344,13 +345,15 @@ export default function ServiceLogPage() {
   }, []);
 
   return (
+    
     <>
       <Header
         navLinks={navLinks}
         ctaLabel="Add Vehicle"
         onCtaClick={handleOpenVehicleModal}
       />
-
+      
+      
       <main className="flex flex-1 flex-col gap-6 px-4 py-6 md:gap-8 md:px-14 md:py-8">
         {errorMessage && (
           <div className="flex items-center justify-between rounded-lg border border-status-danger/40 bg-status-danger/15 px-4 py-3 font-mono text-xs text-status-danger">
@@ -368,7 +371,7 @@ export default function ServiceLogPage() {
         {/* 1. Service Hero */}
         <ServiceHero
           title="Service History"
-          subtitle="Your vehicle's digital service passport: every repair and maintenance record, verified in one place"
+          subtitle="Machines don't survive 24 hours by luck, every repair logged and accounted for"
           vehicles={vehicles}
           selectedVehicleId={activeVehicle?.id || ""}
           onVehicleChange={setSelectedVehicleId}

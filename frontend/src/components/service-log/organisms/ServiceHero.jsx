@@ -27,9 +27,8 @@ export default function ServiceHero({
             {title}
           </h2>
           {activeVehicleServiceStatus && (
-            <span className="inline-flex items-center gap-1.5 rounded border border-action/20 bg-action/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-action">
-              <Icon name="build_circle" size={14} />
-              Vehicle Status: {activeVehicleServiceStatus}
+            <span className="inline-flex rounded border border-line-subtle bg-surface-base px-3 py-1 font-mono text-xs text-ink-muted">
+              Status: {activeVehicleServiceStatus}
             </span>
           )}
         </div>
