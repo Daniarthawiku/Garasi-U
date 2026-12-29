@@ -343,7 +343,7 @@ async function request(path, options = {}) {
     if (redirectOnUnauthorized) {
       setStoredAccessToken(null);
       await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
-      window.location.assign("/auth");
+      window.location.assign("/sign-in");
       throw new Error("Session expired or unauthorized. Redirecting to login...");
     }
 

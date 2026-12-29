@@ -70,7 +70,7 @@ export default function Header({
       setOpenPathname(null);
       await authApi.logout();
     } finally {
-      router.push("/auth");
+      router.push("/sign-in");
       router.refresh();
     }
   };

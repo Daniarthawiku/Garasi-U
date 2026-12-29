@@ -3,7 +3,6 @@
 import Icon from "@/components/shared/atoms/Icon";
 import AuthCheckbox from "../atoms/AuthCheckbox";
 import AuthSubmitButton from "../atoms/AuthSubmitButton";
-import AuthCardHeader from "../molecules/AuthCardHeader";
 import AuthCardTitle from "../molecules/AuthCardTitle";
 import AuthInputField from "../molecules/AuthInputField";
 import AuthCardFooter from "../molecules/AuthCardFooter";
@@ -23,8 +22,6 @@ const SERVICE_STATUS_STYLE = {
  * memetakan (`.map()`) field input dan preview status kendaraan terdaftar.
  */
 export default function AuthCard({
-  badgeText = "Welcome Back to GarasiU",
-  gatewayText = "AUTOMOTIVE ENTHUSIAST",
   title = "Enter your Garage",
   subtitle = "Access scheduled service history, fuel consumption analytics, and parts wear monitoring.",
   fields = [],
@@ -36,9 +33,9 @@ export default function AuthCard({
   submitLabel = "Get In",
   submitIcon = "login",
   onSubmit,
-  footerPrompt = "Didnt had an account?",
+  footerPrompt = "Didnt had an  account?",
   footerLinkLabel = "Create New",
-  footerLinkHref = "/signup",
+  footerLinkHref = "/sign-up",
   onFooterLinkClick,
   vehicles = [],
   feedbackMessage = "",
@@ -47,7 +44,6 @@ export default function AuthCard({
 }) {
   return (
     <div className="w-full max-w-[480px] rounded border border-line-subtle bg-surface-base p-8 shadow-card-auth">
-      <AuthCardHeader badgeText={badgeText} gatewayText={gatewayText} />
 
       <AuthCardTitle title={title} subtitle={subtitle} />
 

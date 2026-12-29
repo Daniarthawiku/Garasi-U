@@ -3,6 +3,7 @@
 import { useState } from "react";
 import AuthCard from "@/components/auth/organisms/AuthCard";
 import SupportedBrands from "@/components/auth/SupportedBrands";
+import NeonGridBeams from "@/components/shared/atoms/NeonGridBeams";
 import { authApi } from "@/lib/api";
 
 const LOGIN_FIELDS = [
@@ -72,13 +73,13 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] w-full flex-col justify-between">
-      <main className="flex flex-1 items-center justify-center px-6 py-10">
+    <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden">
+      <NeonGridBeams gridSize={32} />
+
+      <main className="relative z-10 flex flex-1 items-center justify-center px-6 py-10">
         <AuthCard
-          badgeText="Welcome Back to GarasiU"
-          gatewayText="AUTOMOTIVE ENTHUSIAST"
           title="Enter your Garage"
-          subtitle="Access scheduled service history, fuel consumption analytics, and parts wear monitoring."
+          subtitle="Pop the hood, check the logs, and make sure your ride is ready for the next run"
           fields={LOGIN_FIELDS}
           formValues={formValues}
           onFieldChange={handleFieldChange}
@@ -90,7 +91,7 @@ export default function AuthPage() {
           onSubmit={handleSubmit}
           footerPrompt="Don't have an account?"
           footerLinkLabel="Create New"
-          footerLinkHref="/signup"
+          footerLinkHref="/sign-up"
           feedbackMessage={feedback}
           errorMessage={errorMessage}
           isSubmitting={isSubmitting}

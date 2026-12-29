@@ -316,7 +316,7 @@ export default function RecordServiceModal({
                   </div>
                   {aiErrorStatus === 401 && (
                     <Link
-                      href="/auth"
+                      href="/sign-in"
                       className="inline-flex shrink-0 items-center justify-center rounded border border-status-danger/50 px-2.5 py-1 text-[11px] font-semibold text-status-danger transition-colors hover:bg-status-danger hover:text-canvas"
                     >
                       Login Ulang

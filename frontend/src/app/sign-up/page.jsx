@@ -3,6 +3,7 @@
 import { useState } from "react";
 import AuthCard from "@/components/auth/organisms/AuthCard";
 import SupportedBrands from "@/components/auth/SupportedBrands";
+import NeonGridBeams from "@/components/shared/atoms/NeonGridBeams";
 import { authApi } from "@/lib/api";
 
 const SIGNUP_FIELDS = [
@@ -74,13 +75,13 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="flex min-h-[100dvh] w-full flex-col justify-between">
-      <main className="flex flex-1 items-center justify-center px-6 py-10">
+    <div className="relative flex min-h-[100dvh] w-full flex-col justify-between overflow-hidden">
+      <NeonGridBeams gridSize={32} />
+
+      <main className="relative z-10 flex flex-1 items-center justify-center px-6 py-10">
         <AuthCard
-          badgeText="Register New Garage Passport"
-          gatewayText="AUTOMOTIVE ENTHUSIAST"
-          title="Create Your Garage"
-          subtitle="Initialize digital service passport, telemetry tracking, and fuel analytics for your vehicles."
+          title="Open Your Garage"
+          subtitle="No ten-second cars without proper care. Open your bay and own every maintenance here"
           fields={SIGNUP_FIELDS}
           formValues={formValues}
           onFieldChange={handleFieldChange}
@@ -92,7 +93,7 @@ export default function SignupPage() {
           onSubmit={handleSubmit}
           footerPrompt="Already have a garage account?"
           footerLinkLabel="Sign In Here"
-          footerLinkHref="/auth"
+          footerLinkHref="/sign-in"
           feedbackMessage={feedback}
           errorMessage={errorMessage}
           isSubmitting={isSubmitting}

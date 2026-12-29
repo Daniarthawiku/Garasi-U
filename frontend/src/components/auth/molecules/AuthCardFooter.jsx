@@ -8,7 +8,7 @@ import Link from "next/link";
 export default function AuthCardFooter({
   promptText = "Don't have an account?",
   linkLabel = "Create New",
-  linkHref = "/signup",
+  linkHref = "/sign-up",
   onLinkClick,
 }) {
   return (

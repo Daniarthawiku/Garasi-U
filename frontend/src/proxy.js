@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
-const AUTH_PATHS = new Set(["/auth", "/signup"]);
+const AUTH_PATHS = new Set(["/sign-in", "/sign-up"]);
 const SESSION_COOKIE_NAME = "garasiu_session";
 
 function getSigningSecret() {
@@ -59,7 +59,7 @@ export function proxy(request) {
   const isAuthRoute = AUTH_PATHS.has(pathname);
 
   if (!isAuthenticated && !isAuthRoute) {
-    const authUrl = new URL("/auth", request.url);
+    const authUrl = new URL("/sign-in", request.url);
     if (pathname !== "/") {
       authUrl.searchParams.set("next", `${pathname}${search}`);
     }

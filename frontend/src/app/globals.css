@@ -6,8 +6,72 @@
   0% {
     transform: translateX(0%);
   }
+
   100% {
     transform: translateX(-50%);
+  }
+}
+
+/* Animasi garis neon horizontal (kiri -> kanan) */
+@keyframes neon-run-x {
+  0% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.85;
+  }
+
+  85% {
+    opacity: 0.85;
+  }
+
+  100% {
+    transform: translate3d(100vw, 0, 0);
+    opacity: 0;
+  }
+}
+
+/* Animasi garis neon horizontal (kanan -> kiri) */
+@keyframes neon-run-x-rev {
+  0% {
+    transform: translate3d(100vw, 0, 0);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.75;
+  }
+
+  85% {
+    opacity: 0.75;
+  }
+
+  100% {
+    transform: translate3d(-100%, 0, 0);
+    opacity: 0;
+  }
+}
+
+/* Animasi garis neon vertikal (atas -> bawah) */
+@keyframes neon-run-y {
+  0% {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.8;
+  }
+
+  85% {
+    opacity: 0.8;
+  }
+
+  100% {
+    transform: translate3d(0, 100vh, 0);
+    opacity: 0;
   }
 }
 
@@ -32,10 +96,74 @@
   }
 }
 
+.neon-beam-x,
+.neon-beam-x-rev {
+  position: absolute;
+  left: 0;
+  height: 2px;
+  width: 220px;
+  border-radius: 9999px;
+  will-change: transform, opacity;
+}
+
+.neon-beam-x {
+  background: linear-gradient(90deg,
+      transparent 0%,
+      rgba(56, 189, 248, 0.25) 60%,
+      #38bdf8 100%);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.45);
+  animation: neon-run-x linear infinite;
+}
+
+.neon-beam-x-rev {
+  background: linear-gradient(270deg,
+      transparent 0%,
+      rgba(56, 189, 248, 0.2) 60%,
+      #38bdf8 100%);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+  animation: neon-run-x-rev linear infinite;
+}
+
+.neon-beam-y {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: 220px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg,
+      transparent 0%,
+      rgba(56, 189, 248, 0.25) 60%,
+      #38bdf8 100%);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+  will-change: transform, opacity;
+  animation: neon-run-y linear infinite;
+}
+
+/* Masking halus agar garis memudar di tepi layar */
+.neon-edge-fade {
+  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 50%,
+      #000 35%,
+      transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 75% at 50% 50%,
+      #000 35%,
+      transparent 100%);
+}
+
 @media (prefers-reduced-transparency: reduce) {
   .telemetry-glass {
     background-color: #0d1117;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+}
+
+/* Hormati pengaturan pengurangan animasi pada perangkat user */
+@media (prefers-reduced-motion: reduce) {
+
+  .neon-beam-x,
+  .neon-beam-x-rev,
+  .neon-beam-y {
+    animation: none;
+    display: none;
   }
 }

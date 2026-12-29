@@ -115,7 +115,7 @@ export default function SupportedBrands() {
   return (
     <footer
       aria-label="Supported automotive manufacturers"
-      className="relative w-full overflow-hidden border-t border-line-subtle/50 bg-canvas/80 py-6 backdrop-blur-md"
+      className="relative z-10 w-full overflow-hidden border-t border-line-subtle/50 bg-canvas/80 py-6 backdrop-blur-md"
     >
       {/* Hairline highlight on top border */}
       <div
