@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 const AUTH_PATHS = new Set(["/sign-in", "/sign-up"]);
+const PUBLIC_PATHS = new Set(["/", "/sign-in", "/sign-up"]);
 const SESSION_COOKIE_NAME = "garasiu_session";
 
 function getSigningSecret() {
@@ -57,10 +58,11 @@ export function proxy(request) {
   const sessionToken = request.cookies.get(SESSION_COOKIE_NAME)?.value;
   const isAuthenticated = isValidSessionToken(sessionToken);
   const isAuthRoute = AUTH_PATHS.has(pathname);
+  const isPublicRoute = PUBLIC_PATHS.has(pathname);
 
-  if (!isAuthenticated && !isAuthRoute) {
+  if (!isAuthenticated && !isPublicRoute) {
     const authUrl = new URL("/sign-in", request.url);
-    if (pathname !== "/" && pathname !== "/dashboard") {
+    if (pathname !== "/dashboard") {
       authUrl.searchParams.set("next", `${pathname}${search}`);
     }
     const response = NextResponse.redirect(authUrl);
@@ -79,6 +81,6 @@ export function proxy(request) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon\\.ico|img/|.*\\.(?:png|jpg|jpeg|svg|ico|webp|css|js)$).*)",
+    "/((?!api|_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|opengraph-image|twitter-image|img/|.*\\.(?:png|jpg|jpeg|gif|svg|ico|webp|css|js)$).*)",
   ],
 };

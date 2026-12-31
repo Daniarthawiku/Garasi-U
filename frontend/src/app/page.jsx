@@ -12,6 +12,12 @@ import LandingNavbar from "@/components/landing/organisms/LandingNavbar";
 import NeonGridBeams from "@/components/shared/atoms/NeonGridBeams";
 import Footer from "@/components/shared/organisms/Footer";
 
+export const metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
+
 const WORKFLOW_STEPS = [
   {
     icon: Car,
@@ -177,14 +183,14 @@ export default function LandingPage() {
             {/* Cell 2 (5 cols) - AI Receipt visual */}
             <ScrollReveal delay={80} className="lg:col-span-5">
               <article className="flex h-full flex-col overflow-hidden rounded-lg border border-line-subtle bg-surface-raised transition-colors duration-200 hover:border-line-bright">
-                <div className="overflow-hidden border-b border-line-subtle bg-[#111820]">
+                <div className="overflow-hidden border-b border-line-subtle bg-surface-base">
                   <Image
-                    src="/img/landing/receipt.webp"
+                    src="/img/landing/new-receipt.webp"
                     alt="Scanned workshop receipt with cyan laser highlight showing AI service extraction"
                     width={960}
                     height={1280}
                     sizes="(max-width: 1024px) 100vw, 42vw"
-                    className="aspect-[4/3] h-auto w-full object-contain p-3 transition-transform duration-500 ease-out hover:scale-[1.03] motion-reduce:transform-none"
+                    className="aspect-square h-auto w-full object-cover object-[50%_51%] transition-transform duration-500 ease-out hover:scale-[1.02] motion-reduce:transform-none"
                   />
                 </div>
 

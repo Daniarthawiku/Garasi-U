@@ -75,9 +75,30 @@
   }
 }
 
+/* Animasi garis neon vertikal (bawah -> atas) */
+@keyframes neon-run-y-rev {
+  0% {
+    transform: translate3d(0, 100vh, 0);
+    opacity: 0;
+  }
+
+  10% {
+    opacity: 0.75;
+  }
+
+  85% {
+    opacity: 0.75;
+  }
+
+  100% {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+  }
+}
+
 @layer base {
   body {
-    @apply bg-canvas bg-blueprint bg-[size:32px_32px] font-body text-ink-primary leading-relaxed antialiased;
+    @apply bg-canvas bg-blueprint bg-fixed bg-[size:32px_32px] font-body text-ink-primary leading-relaxed antialiased;
   }
 
   h1,
@@ -124,28 +145,41 @@
   animation: neon-run-x-rev linear infinite;
 }
 
-.neon-beam-y {
+.neon-beam-y,
+.neon-beam-y-rev {
   position: absolute;
   top: 0;
   width: 2px;
   height: 220px;
   border-radius: 9999px;
+  will-change: transform, opacity;
+}
+
+.neon-beam-y {
   background: linear-gradient(180deg,
       transparent 0%,
       rgba(56, 189, 248, 0.25) 60%,
       #38bdf8 100%);
   box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
-  will-change: transform, opacity;
   animation: neon-run-y linear infinite;
+}
+
+.neon-beam-y-rev {
+  background: linear-gradient(0deg,
+      transparent 0%,
+      rgba(56, 189, 248, 0.2) 60%,
+      #38bdf8 100%);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+  animation: neon-run-y-rev linear infinite;
 }
 
 /* Masking halus agar garis memudar di tepi layar */
 .neon-edge-fade {
-  -webkit-mask-image: radial-gradient(ellipse 85% 75% at 50% 50%,
-      #000 35%,
+  -webkit-mask-image: radial-gradient(ellipse 95% 92% at 50% 50%,
+      #000 55%,
       transparent 100%);
-  mask-image: radial-gradient(ellipse 85% 75% at 50% 50%,
-      #000 35%,
+  mask-image: radial-gradient(ellipse 95% 92% at 50% 50%,
+      #000 55%,
       transparent 100%);
 }
 
@@ -162,7 +196,8 @@
 
   .neon-beam-x,
   .neon-beam-x-rev,
-  .neon-beam-y {
+  .neon-beam-y,
+  .neon-beam-y-rev {
     animation: none;
     display: none;
   }
